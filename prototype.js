@@ -9,7 +9,7 @@ wave:'M1 7q2.75-3 5.5 0t5.5 0 5.5 0 5.5 0M1 12q2.75-3 5.5 0t5.5 0 5.5 0 5.5 0M1 
 timer:'M20.5 13.5a8.5 8.5 0 1 1-17 0 8.5 8.5 0 1 1 17 0ZM9.5 1.5h5M12 2v3m5.9 2.1 2.3-2.5M12 8.5v5l3.2 2',
 drop:'M12 2C10 6 4.5 11 4.5 15a7.5 7.5 0 1 0 15 0C19.5 11 14 6 12 2ZM8 15q.3 2.6 3 3.3',
 leaf:'M3 21q2-7 12-13M6 17C0 3 16 5 21 2c0 7-1 20-15 15ZM10 12l5 .4',
-pause:'M8 5v14M16 5v14',expand:'M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5',play:'M7 4.8 19 12 7 19.2Z',back:'M12 21V4m-7 7 7-7 7 7'}
+silent:'M3 9h4l5-4v14l-5-4H3z M16 9l6 6m0-6-6 6',audible:'M3 9h4l5-4v14l-5-4H3z M16 8q4 4 0 8M19 5q7 7 0 14',pause:'M8 5v14M16 5v14',expand:'M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5',play:'M7 4.8 19 12 7 19.2Z',back:'M12 21V4m-7 7 7-7 7 7'}
 const icon=(n)=>`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="${n==='play'?'currentColor':'none'}" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[n]}"/></svg>`
 const label=(num,title)=>`<div class="label"><b>${num}</b>${title}</div>`
 const actions=(items,type,active)=>`<div class="choices">${items.map((name,i)=>`<button data-${type}="${i}" aria-pressed="${active===i}">${tr(name)}</button>`).join('')}</div>`
@@ -17,33 +17,138 @@ const disclosures=items=>items.map(([head,detail])=>`<details><summary>${tr(head
 const navs=[['home','Overview','概览'],['technology','Technology','技术'],['evidence','Results','实验'],['business','Business','商业模式'],['team','Team','团队']]
 const ai=(en,zh)=>`<small class="ai">${choose('AI concept · '+en,'AI 概念图 · '+zh)}</small>`
 const clips={
- crosslink:['assets/crosslink.mp4','assets/network.webp','Calcium cross-linking','钙离子交联'],
- pouch:['assets/pouch.mp4','assets/pouch.webp','Water pouch design','第一代袋体结构'],
- layers:['assets/layers.mp4','assets/layers.webp','Gel-core concept','第二代分层设计'],
- cooler:['assets/cooler.mp4','assets/cooler.webp','Cooling test plan','保冷试验计划']
+ crosslink:['assets/crosslink.mp4','assets/network.webp',5,'Calcium cross-linking','钙离子交联'],
+ pouch:['assets/pouch.mp4','assets/pouch.webp',5,'Water pouch design','第一代袋体结构'],
+ layers:['assets/layers.mp4','assets/layers.webp',5,'Gel-core concept','第二代分层设计'],
+ cooler:['assets/cooler.mp4','assets/cooler.webp',5,'Cooling test plan','保冷试验计划'],
+ fieldwork:['assets/fieldwork.mp4','assets/fieldwork.webp',20,'Behind the scenes','团队工作实拍'],
+ mixing:['assets/mixing.mp4','assets/mixing.webp',10.8,'Mixing','配液'],
+ seams:['assets/seams.mp4','assets/seams.webp',16.28,'Making a pouch','成袋'],
+ filling:['assets/filling.mp4','assets/filling.webp',7.8,'Water filling','装水'],
+ voices:['assets/voices.mp4','assets/voices.webp',81.6,'In our own words','学生原声']
 }
+const clockText=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
 function clip(key){
- const [src,poster,...title]=clips[key]
- return `<figure class="movie"><video width="1280" height="720" autoplay muted loop playsinline preload="auto" poster="${poster}" src="${src}" aria-label="${tr(title)}"></video>
- <figcaption><span>${tr(title)} · 5 s</span><button data-movie="toggle" aria-label="${choose('Play','播放')}">${icon('play')}</button><button data-movie="expand" aria-label="${choose('Full screen','全屏')}">${icon('expand')}</button></figcaption></figure>`
+ const [src,poster,seconds,...title]=clips[key]
+ const voices=key==='voices',field=key==='fieldwork',long=voices||field
+ const student=long||handsOn.some(([id])=>id===key)
+ const caption=student&&!long?tr(memberNames[handsOn.find(a=>a[0]===key)[1]]):tr(title)
+ return `<figure class="movie ${key}" data-film="${key}">
+ <div class="movie-frame"><video width="${voices?800:960}" height="${voices?600:540}" autoplay muted loop playsinline preload="none" poster="${poster}" data-src="${src}" aria-label="${tr(title)}"></video>
+ ${student?`<b class="real-tag">${choose('Student footage','学生实拍')}</b>`:''}</div>
+ ${long?`<div class="live-line"><strong></strong><span></span></div>`:''}
+ <figcaption>
+ ${long?`<input class="scrub" type="range" min="0" max="${seconds}" step="0.1" value="0" aria-label="${choose('Seek in ','调整进度 · ')}${tr(title)}">`:''}
+ <span class="film-title">${long?`<time>0:00</time> / ${clockText(Math.round(seconds))}`:`${caption} · ${Math.round(seconds)} s`}</span>
+ ${voices?`<button data-movie="sound"></button>`:''}
+ <button data-movie="toggle" aria-label="${choose('Play','播放')}">${icon('play')}</button>
+ <button data-movie="expand" aria-label="${choose('Full screen','全屏')}">${icon('expand')}</button>
+ </figcaption></figure>`
+}
+let playerObserver,loadObserver
+const positions=new Map()
+function stopClips(){
+ playerObserver?.disconnect()
+ loadObserver?.disconnect()
+ document.querySelectorAll('.movie video').forEach(v=>{
+  if(v.hasAttribute('src')&&v.readyState>0)positions.set(v.closest('figure').dataset.film,{time:v.currentTime,paused:v.dataset.stopped==='yes',muted:v.muted})
+  v.autoplay=false
+  v.pause()
+ })
 }
 function startClips(){
+ const load=v=>{if(!v.hasAttribute('src')){v.src=v.dataset.src;v.preload='metadata'}}
+ const run=v=>{load(v);v.play().catch(()=>{})}
+ if('IntersectionObserver' in window){
+  loadObserver=new IntersectionObserver(entries=>entries.forEach(({target,isIntersecting})=>{
+   if(isIntersecting&&target.isConnected)load(target)
+  }),{rootMargin:'280px 0px'})
+  playerObserver=new IntersectionObserver(entries=>entries.forEach(({target:v,isIntersecting})=>{
+   if(!v.isConnected||document.fullscreenElement===v)return
+   if(!isIntersecting){v.pause();return}
+   if(v.dataset.stopped!=='yes')run(v)
+  }))
+ }
  document.querySelectorAll('.movie').forEach(figure=>{
-  const v=figure.querySelector('video'),play=figure.querySelector('[data-movie="toggle"]'),expand=figure.querySelector('[data-movie="expand"]')
+  const key=figure.dataset.film,v=figure.querySelector('video'),play=figure.querySelector('[data-movie="toggle"]'),expand=figure.querySelector('[data-movie="expand"]')
+  const sound=figure.querySelector('[data-movie="sound"]'),bar=figure.querySelector('.scrub'),stamp=figure.querySelector('time')
+  const headline=figure.querySelector('.live-line strong'),copy=figure.querySelector('.live-line span')
+  const saved=positions.get(key)
+  let jump=saved?.time||0,track
+  v.muted=saved?.muted??true
+  if(saved?.paused){v.dataset.stopped='yes';v.autoplay=false}
+  const restore=()=>{if(jump>0){v.currentTime=jump;jump=0}}
+  v.addEventListener('loadedmetadata',restore)
   function sync(){
    const name=v.paused?choose('Play','播放'):choose('Pause','暂停')
    play.setAttribute('aria-label',name+' · '+v.getAttribute('aria-label'))
    play.title=name;play.innerHTML=icon(v.paused?'play':'pause')
+   if(sound){
+    const action=v.muted?choose('Unmute','打开原声'):choose('Mute','静音')
+    sound.setAttribute('aria-label',action);sound.innerHTML=icon(v.muted?'silent':'audible')+action
+   }
   }
-  v.muted=true;v.addEventListener('pause',sync);v.addEventListener('play',sync)
-  play.onclick=()=>v.paused?v.play().catch(sync):v.pause()
+  function update(){
+   if(!bar)return
+   const t=jump||v.currentTime
+   bar.value=t;stamp.textContent=clockText(t)
+   bar.style.setProperty('--progress',100*t/Number(bar.max)+'%')
+   if(sound){
+    const person=people.filter(p=>p.start<=t).at(-1)
+    const [,en,zh]=speech.filter(a=>a[0]<=t).at(-1)
+    headline.textContent=tr(memberNames[person.name])+' · '+person.title
+    copy.textContent=choose(en,zh)
+    document.querySelectorAll('[data-person]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.person===person.name)))
+   }else{
+    const [,person,en,zh]=fieldNotes.filter(a=>a[0]<=t).at(-1)
+    headline.textContent=tr(memberNames[person])
+    copy.textContent=choose(en,zh)
+   }
+  }
+  function seek(t){
+   load(v);jump=t
+   if(v.readyState>0){v.currentTime=t;jump=0}
+   update()
+  }
+  if(bar){
+   bar.oninput=()=>seek(+bar.value)
+   v.ontimeupdate=update;v.onseeking=update;update()
+  }
+  if(sound){
+   if(window.VTTCue){
+    track=v.addTextTrack('captions',choose('English','中文'),choose('en','zh'))
+    speech.forEach(([t,en,zh],i)=>track.addCue(new VTTCue(t,speech[i+1]?.[0]??clips.voices[2],choose(en,zh))))
+    track.mode='hidden'
+   }
+   sound.onclick=()=>{v.muted=!v.muted;if(!v.muted){v.dataset.stopped='no';run(v)}sync()}
+   v.onvolumechange=sync
+   document.querySelectorAll('[data-person]').forEach(b=>{
+    b.onclick=()=>{
+     seek(people.find(p=>b.dataset.person===p.name).start)
+     v.dataset.stopped='no';run(v)
+     if(matchMedia('(max-width: 920px)').matches)figure.scrollIntoView({block:'center'})
+    }
+   })
+  }
+  v.addEventListener('pause',sync);v.addEventListener('play',sync)
+  play.onclick=()=>{
+   v.dataset.stopped=v.paused?'no':'yes'
+   if(v.paused)run(v)
+   else v.pause()
+  }
   if(!v.requestFullscreen&&!v.webkitEnterFullscreen)expand.hidden=true
   expand.onclick=()=>{if(v.requestFullscreen)v.requestFullscreen().catch(()=>v.webkitEnterFullscreen?.());else v.webkitEnterFullscreen()}
-  v.onfullscreenchange=()=>{v.controls=!!document.fullscreenElement}
-  v.play().catch(sync);sync()
+  function fullscreen(enter){v.controls=enter;if(track)track.mode=enter?'showing':'hidden'}
+  v.onfullscreenchange=()=>fullscreen(document.fullscreenElement===v)
+  v.addEventListener('webkitbeginfullscreen',()=>fullscreen(true))
+  v.addEventListener('webkitendfullscreen',()=>fullscreen(false))
+  if(playerObserver){loadObserver.observe(v);playerObserver.observe(v)}
+  else if(!saved?.paused)run(v)
+  sync()
  })
 }
 function render(){
+ stopClips()
  document.documentElement.lang=choose('en','zh-CN')
  $('#sections').innerHTML=navs.map(([id,...title])=>`<a href="#${id}">${tr(title)}</a>`).join('')
  $('#language').innerHTML=icon('world')+choose('中文','EN')
@@ -70,7 +175,7 @@ function render(){
  ${[['timer','236',choose('min','分钟'),choose('Median time to 8 °C','至 8 ℃ 中位用时')],['drop','0.2',choose('g','克'),choose('Group leakage','组级渗漏量')],['leaf','38','%',choose('Film dry mass loss · 8 weeks','袋壁干重损失 · 8 周')]].map(([ic,n,u,text],i)=>`<button data-stat="${i}">${icon(ic)}<span><strong>${n}<em>${u}</em></strong>${text}</span></button>`).join('')}
  </section>
  <section id="story" class="wrap split block">
- <figure><img src="assets/kelp.webp" alt="${choose('Sunlight through kelp fronds','阳光透过海藻叶片')}">${ai('Kelp','海藻')}</figure>
+ ${clip('fieldwork')}
  <div>${label('01',choose('The idea','项目缘起'))}
  <h2>${choose('What happens after delivery?','生鲜送到了，<br>冰袋怎么办？')}</h2>
  <p>${choose('We kept saving ice packs from grocery orders. Soon our freezers barely had room for food. Opening a pouch to separate the gel from the plastic felt like a lot to ask of every household.','每次收到生鲜，我们都把冰袋留着下次用。渐渐地，冰箱里连食物都放不下了。要每个家庭都把冰袋剪开，再分离凝胶和塑料袋，也很难做到。')}</p>
@@ -93,6 +198,15 @@ function render(){
  </div>
  <div id="specs" class="heading"><h3>${choose('Design specifications','结构与工艺参数')}</h3><div id="switch"></div></div>
  <div class="split tech"><figure id="drawing"></figure><div id="gen"></div></div>
+ <div id="workbench">
+ <div class="mini">${choose('First prototype   /   Student footage','第一代水袋   /   学生实拍')}</div>
+ <h3>${choose('From beaker to pouch','从烧杯到样袋')}</h3>
+ <p>${choose('Three steps the students filmed while exploring the water pouch. These demonstrations were recorded separately. The trial results below come from the team’s technical report.','三段实拍分别记录了配液、成袋和装水的操作。镜头由同学们分开录制，下方的对照数据来自团队技术报告。')}</p>
+ <div class="bench-grid">${handsOn.map(([key,name,action,body],i)=>`<article>
+ ${clip(key)}
+ <h4><b>0${i+1}</b>${tr(action)}</h4><p>${tr(body)}</p>
+ </article>`).join('')}</div>
+ </div>
  </div></section>
  <section id="evidence" class="block wrap">
  ${label('03',choose('First prototype  /  Results','第一代水袋  /  对照结果'))}
@@ -134,15 +248,26 @@ function render(){
  </div></section>
  <section id="team" class="block wrap">${label('05',choose('The team','团队介绍'))}
  <h2>${choose('Meet phycoForge','认识 phycoForge')}</h2>
- <p>${choose('Five students with a shared research notebook. One student runs each test while another records the conditions. On Fridays we check sample IDs against photographs and data files.','五名学生共用一本研究记录。每次实验由一人操作、一人记录条件。周五，我们用照片和数据文件核对样品编号。')}</p>
- <div class="people">${scenes.map(({name,action},i)=>{
-  const [,role,d]=people.find(p=>p[0]===name), full=tr(memberNames[name])
-  return `<article><img width="800" height="800" src="${portraits[name]}" alt="${choose('AI-edited portrait of '+full,full+' 的 AI 修订肖像')}"><div><span>0${i+1} / ${tr(role)}</span><h3>${full}<small lang="${choose('zh-CN','en')}">${memberNames[name][1-lang]}</small></h3><p>${tr(d)}</p><button data-scene="${i}" aria-haspopup="dialog" aria-label="${choose('View '+full+'’s filming checklist', '查看 '+full+' 的拍摄清单')}">${tr(action)}${icon('up')}</button></div></article>`}).join('')}</div>
- <small class="portrait-credit">${choose('Portraits are AI edits of team photos. Select a step to see the filming checklist.','头像由 AI 根据成员照片制作。点击实验步骤可查看拍摄分工和清单。')}</small>
+ <p class="team-intro">${choose('Hear the five students behind Ocean-Gel describe their work. Select a name to jump to that speaker.','听五位同学讲述各自的工作。选择姓名可直接跳到对应的原声片段。')}</p>
+ <div class="team-stage">
+ ${clip('voices')}
+ <div class="people">${people.map(({name,title,task,start})=>{
+  const i=scenes.findIndex(s=>s.name===name),full=tr(memberNames[name])
+  return `<article>
+   <button class="speaker" data-person="${name}" aria-pressed="false" aria-label="${choose('Jump to ','跳到 ')}${full} · ${clockText(start)}">
+    <img width="800" height="800" src="${portraits[name]}" alt="">
+    <span class="speaker-copy"><strong>${full} <small lang="${choose('zh-CN','en')}">${memberNames[name][1-lang]}</small></strong>
+    <span class="speaker-task">${tr(task)}</span></span>
+    <span class="speaker-time"><b>${title}</b><small>${clockText(start)}</small></span>
+   </button>
+   <button class="task-link" data-scene="${i}" aria-haspopup="dialog" aria-label="${choose('View '+full+'’s filming checklist', '查看 '+full+' 的拍摄清单')}">${tr(scenes[i].action)}${icon('up')}</button>
+  </article>`}).join('')}</div>
+ </div>
+ <small class="portrait-credit">${choose('Students recorded the introductions in English. Subtitles are edited for clarity. Portraits are AI edits of team photos. Select a lab task to view its filming checklist.','自述由学生用英文录制，字幕按原意精简。小头像由 AI 根据成员照片制作。点击实验动作可查看拍摄清单。')}</small>
  <details id="refs"><summary>${choose('Research sources & image credits','研究来源与图像说明')}${icon('plus')}</summary>
  <p>${choose('Prototype dimensions, formulation and first trial results come from the phycoForge technical report, sections 2–6. The team’s technical brief, sections 4–10, describes the gel core, future trials and cost assumptions. These are team-reported figures. The following publications explain the methods.','配方、尺寸和首轮数据见团队《外卖冰袋技术方案与技术路线》第 2–6 节。下一代设计、试验计划与成本假设见《技术brief》第 4–10 节。数据由团队报告，下列文献用于解释方法。')}</p>
  ${sources.map(s=>`<a href="${s[3]}" target="_blank" rel="noopener noreferrer">${s[2]} · ${tr(s)} ${icon('up')}</a>`).join('')}
- <p>${choose('Product, kelp, packing and customer scenes are AI-generated illustrations. AI helped standardize the backgrounds, lighting and clothing in the team portraits. The diagrams and four five-second animations illustrate the designs, material behaviour and planned test setup. They are not footage of experiments. AI assisted with layout, code and writing.','产品、海藻、装箱及三类客户场景为 AI 概念图。团队头像使用 AI 统一了背景、光线和着装。结构图和四段 5 秒动画为原理及试验方案示意，非实验实拍。页面布局、代码及文字使用了 AI 辅助。')}</p></details>
+ <p>${choose('The student videos are edited from original team recordings. The product, packing and customer scenarios are AI illustrations. AI helped standardize the backgrounds, lighting and clothing in the team portraits. The diagrams and four five-second animations illustrate the designs, material behaviour and planned test setup. AI assisted with layout, code and writing.','标注“学生实拍”的视频由团队原片剪辑。产品、装箱及三类客户场景为 AI 概念图。团队头像使用 AI 统一了背景、光线和着装。结构图和四段 5 秒动画为原理及试验方案示意，非实验实拍。页面布局、代码及文字使用了 AI 辅助。')}</p></details>
  </section>`
  $('#credit').textContent=choose('Ocean-Gel   /   2026   ·   phycoForge','Ocean-Gel   /   2026   ·   phycoForge')
  $('#back').innerHTML=choose('Back to top','回到顶部')+icon('back')

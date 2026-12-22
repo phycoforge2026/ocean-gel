@@ -66,7 +66,52 @@ const portraits={
  Tanya:'assets/tanya.webp',
  Michelle:'assets/michelle.webp'
 }
-const people=[['Steven',['Project lead','项目统筹'],['Development schedule and shop trials','研发排期与门店试点']],['Kendra',['Formulation','配方实验'],['Film preparation and performance tests','材料制备与性能测试']],['Jacob',['Research','市场调研'],['Shop interviews and competing products','商户访谈与竞品对比']],['Tanya',['Finance','财务模型'],['Unit costs and trial pricing','单袋成本与试点定价']],['Michelle',['Operations','运营协作'],['Outreach and project records','对外联络与项目记录']]];
+// Chapter markers refer to the edited, continuous team film.
+const people=[
+ {name:'Steven',title:'CEO',start:0,role:['Project management','项目统筹'],task:['Sets milestones and gives each teammate a measurable task.','协调团队，把共同目标拆成可验证、有时限的任务。']},
+ {name:'Kendra',title:'CTO',start:16,role:['Research and development','技术研发'],task:['Leads material experiments and tests the prototypes.','主导材料实验和原型测试，检验方案能否实现。']},
+ {name:'Jacob',title:'CMO',start:29.8,role:['Market research','市场调研'],task:['Studies competing products and interviews merchants about their needs.','通过商户访谈和竞品分析，找出门店打包时的难题。']},
+ {name:'Tanya',title:'CFO',start:48.8,role:['Financial planning','财务规划'],task:['Checks material prices and estimates the cost of each pack.','核对原料报价，制定预算，估算每袋成本。']},
+ {name:'Michelle',title:'COO',start:62.2,role:['Operations','运营协作'],task:['Tracks tasks and turns scattered records into shared results.','跟进各项任务，整理数据，汇总团队展示材料。']}
+]
+// Captions are edited for readability. Times are in seconds.
+const speech=[
+ [0,'I am the CEO of our group.','我是团队的 CEO。'],
+ [2.0,'I’m in charge of team management and overall project management.','我负责团队管理和整个项目的推进。'],
+ [6.0,'I break targets down for individual team members','我会把目标拆解到每一位成员，'],
+ [9.1,'to ensure each of them has achievable,','确保每个人的任务都能完成、'],
+ [12.6,'measurable and time-bound tasks.','可以衡量，并且有明确的期限。'],
+ [16,'Hi everyone. I’m Kendra, our team’s CTO.','大家好，我是 Kendra，担任团队的 CTO。'],
+ [19.9,'I lead our laboratory experiments and product testing','我主要负责实验和产品测试，'],
+ [24.6,'to make sure our product is scientifically feasible and effective.','确保产品在科学上可行，实际使用有效。'],
+ [29.8,'Hi, I’m Jacob, the CMO of phycoForge.','大家好，我是 Jacob，担任 phycoForge 的 CMO。'],
+ [33.8,'As CMO, I run our market research.','我负责团队的市场调研。'],
+ [37.4,'What do customers really need?','顾客真正需要什么？'],
+ [40.1,'What problems should we solve?','我们应该解决哪些问题？'],
+ [43.4,'My team and I will improve the product step by step.','我会和队友一起，一步步改进产品。'],
+ [47.5,'Thank you.','谢谢大家。'],
+ [48.8,'As CFO, I will use my skills to set clear budgets,','作为 CFO，我会制定明确的预算，'],
+ [53.8,'calculate material costs and unit economics,','计算材料成本和每件产品的投入与收益，'],
+ [58.1,'and minimise financial risks.','尽量降低财务风险。'],
+ [62.2,'Hello everyone. I’m Michelle Meng.','大家好，我是孟馨瑶 Michelle Meng。'],
+ [64.7,'I’m the COO of our team.','我是团队的 COO。'],
+ [67.0,'I’m responsible for coordinating operations,','我负责协调日常工作，'],
+ [70.4,'organising data and presentations,','整理数据和展示材料，'],
+ [74.4,'and turning scattered information into results our team can use.','把分散的信息整理成全队都能使用的成果。'],
+ [80.5,'Thank you.','谢谢大家。']
+]
+const fieldNotes=[
+ [0,'Steven','Why rethink the ice pack?','为什么要改进冰袋？'],
+ [4.4,'Kendra','Introducing sodium alginate','认识海藻酸钠'],
+ [8.8,'Jacob','Reviewing an interview','回看访谈片段'],
+ [10.8,'Tanya','Checking a cost assumption','核对成本假设'],
+ [15.2,'Michelle','Sorting the project records','整理项目记录']
+]
+const handsOn=[
+ ['mixing','Kendra',['Preparing the solution','配液'],['Kendra transfers the material to a beaker, stirs it with a glass rod and shows the mixture up close.','尹紫墨把材料加入烧杯，用玻璃棒搅拌，再近距离展示混合液。']],
+ ['seams','Steven',['Making a pouch','成袋'],['Steven marks and trims a sheet, mixes a paste and applies it along the edge before folding the seam.','沈替文在片材上标记、裁切，调好糊液后沿边涂抹，再折边压合。']],
+ ['filling','Tanya',['Filling a sample bag','装水'],['Tanya fills a sample bag and holds it up to show how the water sits inside. The fill mass was not measured on camera.','汝彤瑶给样袋装水，提起袋体展示装水后的形态。镜头里没有称重读数。']]
+]
 const sources=[
 ['Alginate structure and gelation','海藻酸盐结构与凝胶化','Xie et al. · 2022','https://pmc.ncbi.nlm.nih.gov/articles/PMC9837301/'],
 ['Calcium and glycerol in alginate films','海藻酸盐膜中的钙交联与甘油增塑','Giz et al. · 2020','https://pubmed.ncbi.nlm.nih.gov/31945444/'],
