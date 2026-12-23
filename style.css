@@ -124,7 +124,7 @@ details{border-top:1px solid #cddfda}
 details:last-child{border-bottom:1px solid #cddfda}
 summary{font-size:clamp(16px,1.22vw,22px);display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;padding:17px 0;font-weight:600}
 summary::-webkit-details-marker{display:none}
-summary .icon{color:var(--sea);transition:transform .25s}
+summary .icon{color:var(--sea);transition:transform .25s;flex-shrink:0;margin-inline-end:6px}
 details[open] summary .icon{transform:rotate(45deg)}
 details p{margin:0 0 22px}
 #protocol{margin-top:34px;border-bottom:1px solid var(--line)}
@@ -407,7 +407,7 @@ dialog .btn{margin-top:25px}
 .quote-top{flex-wrap:wrap}
 .quote-top h3{font-size:clamp(22px,1.75vw,30px);font-weight:600}
 .quote-top span{padding:5px 10px;border-radius:24px;background:#d3ede3;color:#075b50;font-weight:600;font-size:12px}
-.unit-price{display:flex;align-items:baseline;gap:13px;margin:22px 0;color:var(--text);font-size:17px}
+.unit-price{display:flex;flex-wrap:wrap;align-items:baseline;gap:5px 13px;margin:22px 0;color:var(--text);font-size:17px}
 .unit-price strong{font-size:clamp(62px,5.6vw,102px);line-height:1;letter-spacing:-.058em;font-weight:500;color:var(--sea)}
 .shop-count{padding:17px 0;border-block:1px solid #c3ded6}
 .shop-count [role=group]{display:flex;gap:5px}
@@ -423,6 +423,14 @@ dialog .btn{margin-top:25px}
 #quotedTotal{font-size:clamp(30px,2.4vw,45px);font-weight:500;letter-spacing:-.035em;line-height:1.15}
 .terms,#public-note{font-size:14px;line-height:1.6;margin:12px 0 0}
 #enquiry{display:flex;width:100%;margin-top:21px}
+#factory-enquiry{display:flex;min-height:44px;margin:7px auto 0;font-size:14px;font-weight:600;color:#005d53}
+#factory-enquiry:hover{text-decoration:underline;text-underline-offset:4px}
+#factory-enquiry .icon{width:17px;height:17px;flex-shrink:0}
+.entry b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.entry>div:first-child{gap:10px}
+#protocol p{max-width:80ch}
+#protocol p+p{margin-top:12px}
+#protocol p:last-child{margin-bottom:24px}
 #public-note{font-size:13px}
 @media(min-width:921px) and (max-width:1120px){
  nav{gap:16px;margin:0}

@@ -160,8 +160,8 @@ function render(){
  <h1>Ocean-Gel</h1>
  <p>${choose('A seaweed-based ice pack<br> for fresh food delivery.','为生鲜配送设计的<br>海藻酸盐冰袋。')}</p>
  <div class="stages">
-  <span><b>${choose('Gen 1','第一代')}</b>${choose('200 g water pouch · Tested','200 g 水袋 · 已完成首轮对照')}</span>
-  <span><b>${choose('Gen 2','第二代')}</b>${choose('500 g gel core · In development','500 g 凝胶芯 · 研发中')}</span>
+  <span><b>${choose('Gen 1','第一代')}</b>${choose('200 g water fill · Tested','装水 200 g · 已完成首轮对照')}</span>
+  <span><b>${choose('Gen 2','第二代')}</b>${choose('500 g gel pack · In development','500 g 凝胶芯冰袋 · 研发中')}</span>
  </div>
  <div class="buttons"><a class="btn" href="#technology">${choose('Explore technology','探索技术')}${icon('down')}</a>
  <a class="film" href="#evidence"><span>${icon('arrow')}</span>${choose('View results','实验结果')}</a></div>
@@ -170,8 +170,8 @@ function render(){
  ${illustration('Design concept · Gen 2, 500 g','设计示意 · 第二代 500 g 凝胶芯')}
  </section>
  <section class="strip wrap">
- <div><span class="mini">${choose('Gen 1 · 200 g water pouch','第一代 · 200 g 水袋首轮结果')}</span><a href="#evidence">${choose('View test results','查看对照结果')}${icon('arrow')}</a></div>
- ${[['timer','236',choose('min','分钟'),choose('Median time to 8 °C','至 8 ℃ 中位用时')],['drop','0.2',choose('g','克'),choose('Leakage in the pouch group','水袋组渗漏量')],['leaf','38','%',choose('Film dry mass loss · 8 weeks','袋壁干重损失 · 8 周')]].map(([ic,n,u,text],i)=>`<button data-stat="${i}">${icon(ic)}<span><strong>${n}<em>${u}</em></strong>${text}</span></button>`).join('')}
+ <div><span class="mini">${choose('Gen 1 · 200 g of water','第一代 · 装水 200 g')}</span><a href="#evidence">${choose('View test results','查看对照结果')}${icon('arrow')}</a></div>
+ ${[['timer',tests[0].stat,tr(tests[0].unit),choose('Median time for load to reach 8 °C','载荷达 8 ℃ 中位用时')],['drop',tests[1].stat,tr(tests[1].unit),choose('Group leakage','水袋组渗漏量')],['leaf',tests[2].stat,tr(tests[2].unit),choose('Film dry mass loss · 8 weeks','袋壁干重损失 · 8 周')]].map(([ic,n,u,text],i)=>`<button data-stat="${i}">${icon(ic)}<span><strong>${n}<em>${u}</em></strong>${text}</span></button>`).join('')}
  </section>
  <section id="story" class="wrap split block">
  ${clip('fieldwork')}
@@ -184,7 +184,7 @@ function render(){
  <section id="technology" class="wash block"><div class="wrap">
  ${label('02',choose('Technology','技术方案'))}
  <div class="mechanism">
- <div><h2>${choose('How seaweed forms a film','海藻酸盐如何成膜？')}</h2>
+ <div><h2>${choose('How we make alginate film','海藻酸盐如何成膜？')}</h2>
  <p>${choose('We spread a thin layer of alginate solution and let it dry. Calcium ions then link neighbouring chains in a salt bath, forming a network. Glycerol helps the film bend when we fold the edges.','先将海藻酸钠溶液刮成薄层并晾干，再放进钙盐浴。钙离子将相邻的分子链连成网络，甘油则让膜在折边时更柔韧。')}</p>
  <div class="recipe"><b>${choose('Film mixture · 1,000 g','基准成膜液 · 1,000 g')}</b>
  <div aria-hidden="true"></div><ul>${[['Water','水',900],['Glycerol','甘油',80],['Sodium alginate','海藻酸钠',20]].map(a=>`<li>${tr(a)} <strong>${a[2]} g</strong></li>`).join('')}</ul></div>
@@ -200,7 +200,7 @@ function render(){
  <div id="workbench">
  <div class="mini">${choose('Gen 1   /   Our workshop','第一代水袋   /   制作过程')}</div>
  <h3>${choose('From beaker to pouch','从烧杯到样袋')}</h3>
- <p>${choose('We filmed three steps as we made our first water pouch. Select a clip to watch.','我们团队录下了制作水袋的三个步骤。点击画面，看看我们怎样配液、成袋和装水。')}</p>
+ <p>${choose('Our team filmed three steps in making sample pouches. Select a clip to watch.','我们团队录下了制作水袋的三个步骤。点击画面，看看我们怎样配液、成袋和装水。')}</p>
  <div class="bench-grid">${handsOn.map(([key,action,body],i)=>`<article>
  ${clip(key)}
  <h4><b>0${i+1}</b>${tr(action)}</h4><p>${tr(body)}</p>
@@ -208,18 +208,16 @@ function render(){
  </div>
  </div></section>
  <section id="evidence" class="block wrap">
- ${label('03',choose('Gen 1  /  200 g water pouch','第一代  /  200 g 水袋'))}
+ ${label('03',choose('Gen 1  /  Pouch with 200 g of water','第一代  /  每袋装水 200 g'))}
  <div class="heading"><h2>${choose('What we measured','我们的首轮实验')}</h2><div id="testChoice"></div></div>
  <div id="results" aria-live="polite"></div>
- <details id="protocol"><summary>${choose('What did we compare?','这轮实验怎样对照？')}${icon('plus')}</summary>
- <p>${choose('A was a commercial ice pack of about 200 g. We filled B, the alginate pouch, and C, the plastic pouch, with 200 g of water each. For cooling, we timed the load in each run until it first reached 8 °C. We sorted the three times in each group and took the middle one.','A 为约 200 g 商用冰袋。B 为海藻酸盐水袋、C 为普通塑料水袋，均装 200 g 水。每次记录载荷首次达到 8 ℃ 的时间，将每组三次读数从小到大排列，取中间值。')}</p>
- <p>${choose('Compared with A, the median for B was 26 minutes later (26 ÷ 210 ≈ 12.4%). Compared with C, it was 44 minutes later (44 ÷ 192 ≈ 22.9%). The soil study used only the first pouch wall. The lost fraction equals the initial dry mass minus the recovered dry mass, divided by the initial dry mass.','B 组中位时间比 A 组晚 26 分钟（26 ÷ 210 ≈ 12.4%），比 C 组晚 44 分钟（44 ÷ 192 ≈ 22.9%）。土埋观察只用第一代袋壁，干重损失率为初始干重与回收干重之差除以初始干重。')}</p></details>
+ <details id="protocol"></details>
  <div class="future">
  ${clip('cooler')}
  <div><div class="mini">${choose('Gen 2   /   Planned test','第二代   /   试验计划')}</div>
  <h3>${choose('How will we test the gel core?','凝胶芯怎么测？')}</h3>
  <p>${choose('At 30 °C, each 3 L box will hold a 500 g pack and a 500 g pre-chilled load. We will record temperature every minute and repeat each design three times. The goal is four continuous hours at 2–8 °C.','在 30 ℃ 环境中，每个 3 L 保温箱放入 500 g 冰袋和 500 g 预冷载荷。每分钟记录温度，每种设计重复三次。目标是连续 4 小时保持在 2–8 ℃。')}</p>
- <p class="note">${choose('This model illustrates the setup. Probe positions and box layouts must match across trials.','模型展示试验布置思路，各组需统一探头位置与箱内摆位。')}</p>
+ <p class="note">${choose('We’ll keep probe positions, starting temperatures and box layouts the same in each run.','各组保持相同的初温、探头位置和箱内摆放方式。')}</p>
  <button class="link" id="nextTests">${choose('Read the test plan','查看验证方案')}${icon('arrow')}</button></div></div>
  </section>
  <section id="business" class="wash block"><div class="wrap">
@@ -237,27 +235,28 @@ function render(){
  <div class="offer-grid">
  <div class="service-info">
  <h2>${choose('A two-week shop trial','门店试用两周')}</h2>
- <p>${choose('Once our 500 g gel-core pack passes cooling and leak tests, we plan to invite three shops to run a pilot. We’re taking enquiries while testing continues.','第二代 500 g 凝胶芯冰袋还在研发中。等保冷和防漏测试通过后，我们计划邀请三家门店试用。目前可咨询试点安排。')}</p>
+ <p>${choose('We plan to invite three shops to buy 200 packs each for a two-week trial once our 500 g gel-core pack passes lab tests. We’re taking enquiries now.','第二代 500 g 凝胶芯冰袋仍在研发。通过实验室验证后，我们计划邀请三家门店各购买 200 袋，试用两周。目前可咨询试点安排。')}</p>
  <figure><img width="1448" height="1086" src="assets/shop.webp" alt="${choose('Illustration of a gel pack inside a fruit delivery box','凝胶冰袋与生鲜水果装箱示意')}">${illustration('Packing concept','装箱示意')}</figure>
  <ol class="service-list">
  <li><b>${choose('Plan together','试用前')}</b>${choose('We agree on order types, delivery times and a packing method with your team.','和门店选定商品、配送时长和打包方式。')}</li>
- <li><b>${choose('Compare packs','试用中')}</b>${choose('Compare our packs with your current ones on similar orders. Track temperature, leaks and packing time.','每店试用 200 袋，用相近订单与现用冰袋对照，记录温度、渗漏和打包时间。')}</li>
- <li><b>${choose('Review results','试用后')}</b>${choose('We review the records and customer feedback with you before you decide on a repeat order.','一起查看记录和收货反馈，再由门店决定是否复购。')}</li>
+ <li><b>${choose('Compare packs','试用中')}</b>${choose('We’ll compare similar orders with your current packs and ours, recording arrival temperature, leaks and packing time.','在条件相近的订单上对比两种冰袋，一起记录到货温度、渗漏和打包用时。')}</li>
+ <li><b>${choose('Review results','试用后')}</b>${choose('We’ll review the results and customer feedback on disposal with you before you decide whether to reorder.','共同查看对照记录和顾客对冰袋处理方式的反馈，再由门店决定是否复购。')}</li>
  </ol>
  </div>
  <div class="quotation">
  <div class="quote-top"><h3>${choose('Pilot estimate','试点参考报价')}</h3><span>${choose('Gen 2 · In development','第二代 · 研发中')}</span></div>
- <div class="unit-price"><strong>¥1.20</strong>${choose('per pack','每袋')}</div>
+ <div class="unit-price"><strong>${yuan(pilot.unitFen)}</strong>${choose('RMB per pack','人民币 / 袋')}</div>
  <div class="shop-count"><span>${choose('Number of shops','试点门店数')}</span>
- <div role="group" aria-label="${choose('Number of shops','试点门店数')}">${[1,2,3].map(n=>`<button type="button" data-shops="${n}" aria-pressed="${n===shops}">${n}</button>`).join('')}</div></div>
+ <div role="group" aria-label="${choose('Number of shops','试点门店数')}">${Array.from({length:pilot.shops},(_,i)=>i+1).map(n=>`<button type="button" data-shops="${n}" aria-pressed="${n===shops}">${n}</button>`).join('')}</div></div>
  <dl class="quote-details">
- <div><dt>${choose('Per shop','单店试用')}</dt><dd>${choose('200 packs · ¥240','200 袋 · ¥240')}</dd></div>
+ <div><dt>${choose('Per shop','单店试用')}</dt><dd>${pilot.packsPerShop}${choose(' packs',' 袋')} · ${yuan(shopFen)}</dd></div>
  <div><dt>${choose('Total quantity','合计数量')}</dt><dd id="quantity"></dd></div>
- <div class="quote-total"><dt>${choose('Estimated total','预计总额')}</dt><dd><output id="quotedTotal" aria-live="polite"></output></dd></div>
+ <div class="quote-total"><dt>${choose('Estimated pack cost','冰袋预计金额')}</dt><dd><output id="quotedTotal" aria-live="polite"></output></dd></div>
  </dl>
- <p class="terms">${choose('The estimate covers packs for the trial. We’ll confirm availability, shipping and the final quote with you before any order.','以上为试点冰袋估价。供货时间、配送费用和最终报价需与门店另行确认。')}</p>
- <a id="enquiry" class="btn" target="_blank" rel="noopener noreferrer" aria-describedby="public-note">${choose('Enquire publicly on GitHub','在 GitHub 公开询价')}${icon('up')}</a>
- <p id="public-note">${choose('Requires a GitHub account. Check the draft before posting. Enquiries and replies are public. Please leave out personal details and confidential information.','需登录 GitHub。核对草稿后再提交，我们会在同一条公开留言下回复。请勿填写姓名、电话、详细地址或商业机密。')}</p>
+ <p class="terms">${choose('This estimate covers finished packs for the trial. We’ll confirm timing, delivery charges and the final quote before you order.','以上按试点成品冰袋估算。下单前，我们会和门店确认供货时间、配送费用和最终报价。')}</p>
+ <a id="enquiry" class="btn" target="_blank" rel="noopener noreferrer" aria-describedby="public-note">${choose('Shop enquiry on GitHub','门店在 GitHub 公开询价')}${icon('up')}</a>
+ <a id="factory-enquiry" target="_blank" rel="noopener noreferrer" aria-describedby="public-note">${choose('Factory samples · Enquire separately','制袋厂联合打样 · 单独询价')}${icon('up')}</a>
+ <p id="public-note">${choose('Both links open a draft on GitHub. Sign in and review it before posting. We’ll reply in the same public thread. Omit personal details and trade secrets.','两个入口都需登录 GitHub。请核对草稿后再提交，我们会在同一条公开留言下回复。请勿填写姓名、电话、详细地址或商业机密。')}</p>
  </div></div>
  </section>
  <section id="team" class="block wrap">${label('06',choose('The team','团队介绍'))}
@@ -281,16 +280,22 @@ function render(){
  $('#back').innerHTML=choose('Back to top','回到顶部')+icon('back')
  updateQuote();drawGen();drawTest();startClips();markNav()
 }
+function enquiryUrl(title,body){
+ return 'https://github.com/phycoforge2026/ocean-gel/issues/new?'+new URLSearchParams({title,body})
+}
 function updateQuote(){
- const quantity=shops*200,total=quantity*1.2
+ const quantity=shops*pilot.packsPerShop,total=yuan(shops*shopFen)
  $('#quantity').textContent=quantity+choose(' packs',' 袋')
- $('#quotedTotal').textContent='¥'+total.toFixed(2)
+ $('#quotedTotal').textContent=total
  document.querySelectorAll('[data-shops]').forEach(button=>button.setAttribute('aria-pressed',String(+button.dataset.shops===shops)))
  const title=choose('Ocean-Gel shop pilot enquiry','Ocean-Gel 门店试点询价')+' · '+quantity+choose(' packs',' 袋')
  const message=choose(
-  `We’re interested in the proposed two-week trial of the 500 g gel-core pack.\n\nShops: ${shops}\nPacks: ${quantity}\nIndicative cost: ¥${total}\n\nPlease confirm when the pilot could begin, the final price and delivery terms.\n\nOptional: product category and typical delivery time.\nThis thread is public. Do not include personal or confidential information.`,
-  `我们想了解第二代 500 g 凝胶芯冰袋的两周试点。\n\n门店数量：${shops} 家\n试用数量：${quantity} 袋\n参考总额：¥${total}\n\n希望了解试点时间、最终报价和配送条件。\n\n可补充商品类型和通常配送时长。\n此留言公开，请勿填写私人信息或商业机密。`)
- $('#enquiry').href='https://github.com/phycoforge2026/ocean-gel/issues/new?'+new URLSearchParams({title,body:message})
+  `We’re interested in the proposed two-week trial of the 500 g gel-core pack.\n\n${shops} ${shops===1?'shop':'shops'} × ${pilot.packsPerShop} packs = ${quantity} packs\n${quantity} × ${yuan(pilot.unitFen)} = ${total} (RMB, estimated pack cost)\n\nPlease confirm timing, delivery charges and the final quote.\nOptional details: product category and typical delivery time.\nThis thread is public. Please omit private and confidential details.`,
+  `我们想了解第二代 500 g 凝胶芯冰袋的两周试点。\n\n${shops} 家门店 × 每店 ${pilot.packsPerShop} 袋 = ${quantity} 袋\n${quantity} 袋 × 每袋 ${yuan(pilot.unitFen)} = ${total}（人民币，冰袋参考金额）\n\n请确认试点时间、配送费用和最终报价。\n可补充商品类型和通常配送时长。请勿填写私人信息或商业机密。`)
+ $('#enquiry').href=enquiryUrl(title,message)
+ $('#factory-enquiry').href=enquiryUrl(choose('Ocean-Gel packaging sample enquiry','Ocean-Gel 制袋厂联合打样咨询'),choose(
+  'We’d like to discuss testing sodium alginate samples on a packaging line. What are the proposed scope, timing and costs? Please keep private details and production settings out of this public thread.',
+  '我们希望了解海藻酸钠原料样品和制袋厂联合打样计划。请介绍合作范围、时间和费用。此留言公开，请勿填写私人信息、配方或产线参数。'))
 }
 function sketch(data){
  const stroke='#16766e'
@@ -325,14 +330,18 @@ function drawGen(){
  $('#gen').innerHTML=`<div class="mini">${tr(data.label)}</div><h3>${tr(data.title)}</h3><p>${tr(data.lead)}</p>${disclosures(data.items)}`
 }
 function drawTest(){
- const d=tests[test], names=test===2?[['Initial mass','初始干重'],['Recovered mass','回收干重']]:[['A   Commercial pack','A   商用冰袋'],['B   Ocean-Gel','B   海藻水袋'],['C   Plastic water pouch','C   塑料水袋']]
- $('#testChoice').innerHTML=actions(tests.map(a=>a.tab),'test',test)
+ const data=tests[test]
+ const names=test===2?[['Initial dry mass','初始干重'],['Recovered dry mass','回收干重']]:[['A   Commercial pack','A   商用冰袋'],['B   Ocean-Gel','B   海藻水袋'],['C   Plastic water pouch','C   塑料水袋']]
+ const unit=test===2?'%':test===0?' min':' g'
+ if(!$('#testChoice').children.length)$('#testChoice').innerHTML=actions(tests.map(a=>a.tab),'test',test)
+ document.querySelectorAll('[data-test]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.test===test)))
  $('#results').innerHTML=`<div class="chart">
- <h3>${tr(d.name)}</h3><p>${tr(d.note)}</p>
- ${d.vals.map((val,i)=>`<div class="entry ${i===1?'bright':''}"><div>${tr(names[i])}<b>${val}${test===2?'%':''}</b></div>
- <div class="rail"><i style="width:${100*val/d.max}%"></i></div>
- ${d.raw?`<span>${choose('Recorded times','三次记录')} &nbsp; ${d.raw[i]}</span>`:''}</div>`).join('')}
- </div><div class="finding"><strong>${d.stat}<em>${tr(d.unit)}</em></strong><h3>${tr(d.headline)}</h3><p>${tr(d.copy)}</p><p class="data-caveat">${tr(d.limit)}</p></div>`
+ <h3>${tr(data.name)}</h3><p>${tr(data.note)}</p>
+ ${data.vals.map((val,i)=>`<div class="entry ${i===1?'bright':''}"><div>${tr(names[i])}<b>${val}${unit}</b></div>
+ <div class="rail" aria-hidden="true"><i style="width:${100*val/data.max}%"></i></div>
+ ${data.raw?`<span>${choose('Samples','样品用时')} &nbsp; ${data.raw[i]} min</span>`:''}</div>`).join('')}
+ </div><div class="finding"><strong>${data.stat}<em>${tr(data.unit)}</em></strong><h3>${tr(data.headline)}</h3><p>${tr(data.copy)}</p><p class="data-caveat">${tr(data.limit)}</p></div>`
+ $('#protocol').innerHTML=`<summary>${tr(data.method)}${icon('plus')}</summary>${data.details.map(para=>`<p>${tr(para)}</p>`).join('')}`
 }
 function showDialog(which){
  const t=choose
@@ -342,9 +351,9 @@ function showDialog(which){
  <h3>${t('The question','我们想解决什么')}</h3>
  <p>${t('Can we keep groceries cold in transit while making the used ice pack easier for households to handle? We’re testing two ways to use seaweed-derived alginate in an ice pack.','冰袋能否在配送中保持低温，又能让收货人更容易处理？我们在研究海藻酸盐分别用在袋壁和冷芯时的表现。')}</p>
  <h3>${t('What we tested','已经测到什么')}</h3>
- <p>${t('In the first trial, the load cooled by our alginate pouch filled with 200 g of water reached 8 °C in a median of 236 minutes. That was 26 minutes later than with a commercial pack. Each design had three samples.','第一代水袋装水 200 g。我们每组测了三次，水袋组载荷升到 8 ℃ 的中位用时为 236 分钟，比商用组晚 26 分钟。')}</p>
+ <p>${t(`We tested three samples per design. With our first pouch, filled with 200 g of water, the median time for the load to first reach 8 °C was ${medians[1]} minutes. That was ${delay(0)} minutes later than with the commercial pack.`,`每种设计各测 3 个样品。我们的第一代水袋装水 200 g，载荷首次达到 8 ℃ 的中位用时为 ${medians[1]} 分钟，比商用冰袋组晚 ${delay(0)} 分钟。`)}</p>
  <h3>${t('The next decision','下一步')}</h3>
- <p>${t('For the 500 g gel-core concept, we need cooling and leak tests, evidence on whole-pack disposal and a processor willing to accept the pack. We then plan a paid trial with three shops at a proposed ¥1.20 per pack.','500 g 凝胶芯方案需验证保冷、防漏和整包处置，并确认处理方愿意接收。随后计划以每袋 1.20 元邀请三家门店付费试用。')}</p>
+ <p>${t(`After lab testing, we plan to invite three shops to try our 500 g gel-core packs at ${yuan(pilot.unitFen)} per pack for two weeks. We’ll recommend whole-pack disposal only where a local processor confirms it can accept the packs.`,`第二代 500 g 凝胶芯冰袋通过实验室验证后，我们计划邀请三家门店付费试用两周，参考价每袋 ${yuan(pilot.unitFen)}。只有当地处理机构确认接收后，我们才会建议整袋交给该机构处理。`)}</p>
  <a class="btn" href="#evidence">${t('View results','查看实验结果')}${icon('down')}</a>`
  const pack=`<div class="mini">${t('Design concept','设计示意')}</div><h2 id="dialogtitle">${t('The 500 g concept','500 g 凝胶芯方案')}</h2><p>${tr(generations[1].lead)} ${t('All three results below the image belong to the earlier water-filled design.','主图下方的三项数据均来自早期装水设计。')}</p><button id="toGel" class="btn">${t('Explore the layers','查看分层')}${icon('down')}</button>`
  const box=$('#overlay')
