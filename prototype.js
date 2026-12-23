@@ -1,6 +1,6 @@
 const $=s=>document.querySelector(s)
 const choose=(...t)=>t[lang], tr=t=>t[lang]
-let lang=0, gen=0, test=0, price=1.2
+let lang=new URLSearchParams(location.search).get('lang')==='zh'?1:0, gen=0, test=0, shops=1
 const icons={
 arrow:'M5 12h14m-6-6 6 6-6 6',up:'M6 18 18 6M7 6h11v11',down:'M12 3v17m-7-7 7 7 7-7',
 world:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM2 12h20M12 2a17 17 0 0 1 0 20 17 17 0 0 1 0-20Z',
@@ -14,8 +14,8 @@ const icon=(n)=>`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="
 const label=(num,title)=>`<div class="label"><b>${num}</b>${title}</div>`
 const actions=(items,type,active)=>`<div class="choices">${items.map((name,i)=>`<button data-${type}="${i}" aria-pressed="${active===i}">${tr(name)}</button>`).join('')}</div>`
 const disclosures=items=>items.map(([head,detail])=>`<details><summary>${tr(head)}${icon('plus')}</summary><p>${tr(detail)}</p></details>`).join('')
-const navs=[['home','Overview','概览'],['technology','Technology','技术'],['evidence','Results','实验'],['business','Business','商业模式'],['team','Team','团队']]
-const ai=(en,zh)=>`<small class="ai">${choose('AI concept · '+en,'AI 概念图 · '+zh)}</small>`
+const navs=[['home','Overview','概览'],['technology','Technology','技术'],['evidence','Results','实验'],['business','Customers','服务对象'],['pilot','Pricing','定价询价'],['team','Team','团队']]
+const illustration=(en,zh)=>`<small class="illustration">${choose(en,zh)}</small>`
 const clips={
  crosslink:['assets/crosslink.mp4','assets/network.webp',5,'Calcium cross-linking','钙离子交联'],
  pouch:['assets/pouch.mp4','assets/pouch.webp',5,'Water pouch design','第一代袋体结构'],
@@ -32,10 +32,11 @@ function clip(key){
  const [src,poster,seconds,...title]=clips[key]
  const voices=key==='voices',field=key==='fieldwork',long=voices||field
  const student=long||handsOn.some(([id])=>id===key)
- const caption=student&&!long?tr(memberNames[handsOn.find(a=>a[0]===key)[1]]):tr(title)
+ const caption=tr(title)
  return `<figure class="movie ${key}" data-film="${key}">
- <div class="movie-frame"><video width="${voices?800:960}" height="${voices?600:540}" autoplay muted loop playsinline preload="none" poster="${poster}" data-src="${src}" aria-label="${tr(title)}"></video>
- ${student?`<b class="real-tag">${choose('Student footage','学生实拍')}</b>`:''}</div>
+ <div class="movie-frame"><video width="${voices?800:960}" height="${voices?600:540}" playsinline preload="none" poster="${poster}" data-src="${src}" aria-label="${tr(title)}"></video>
+ <button class="play-overlay" data-movie="start" aria-label="${choose('Play','播放')} · ${caption}">${icon('play')}</button>
+ ${student?`<b class="real-tag">${choose('Team footage','团队实拍')}</b>`:''}</div>
  ${long?`<div class="live-line"><strong></strong><span></span></div>`:''}
  <figcaption>
  ${long?`<input class="scrub" type="range" min="0" max="${seconds}" step="0.1" value="0" aria-label="${choose('Seek in ','调整进度 · ')}${tr(title)}">`:''}
@@ -45,42 +46,35 @@ function clip(key){
  <button data-movie="expand" aria-label="${choose('Full screen','全屏')}">${icon('expand')}</button>
  </figcaption></figure>`
 }
-let playerObserver,loadObserver
 const positions=new Map()
 function stopClips(){
- playerObserver?.disconnect()
- loadObserver?.disconnect()
  document.querySelectorAll('.movie video').forEach(v=>{
-  if(v.hasAttribute('src')&&v.readyState>0)positions.set(v.closest('figure').dataset.film,{time:v.currentTime,paused:v.dataset.stopped==='yes',muted:v.muted})
-  v.autoplay=false
+  if(v.hasAttribute('src')&&v.readyState>0)positions.set(v.closest('figure').dataset.film,{time:v.ended?0:v.currentTime,muted:v.muted})
   v.pause()
  })
 }
 function startClips(){
  const load=v=>{if(!v.hasAttribute('src')){v.src=v.dataset.src;v.preload='metadata'}}
- const run=v=>{load(v);v.play().catch(()=>{})}
- if('IntersectionObserver' in window){
-  loadObserver=new IntersectionObserver(entries=>entries.forEach(({target,isIntersecting})=>{
-   if(isIntersecting&&target.isConnected)load(target)
-  }),{rootMargin:'280px 0px'})
-  playerObserver=new IntersectionObserver(entries=>entries.forEach(({target:v,isIntersecting})=>{
-   if(!v.isConnected||document.fullscreenElement===v)return
-   if(!isIntersecting){v.pause();return}
-   if(v.dataset.stopped!=='yes')run(v)
-  }))
+ function run(v){
+  document.querySelectorAll('.movie video').forEach(other=>{if(other!==v)other.pause()})
+  load(v)
+  if(v.ended)v.currentTime=0
+  v.play().catch(()=>{})
  }
  document.querySelectorAll('.movie').forEach(figure=>{
   const key=figure.dataset.film,v=figure.querySelector('video'),play=figure.querySelector('[data-movie="toggle"]'),expand=figure.querySelector('[data-movie="expand"]')
   const sound=figure.querySelector('[data-movie="sound"]'),bar=figure.querySelector('.scrub'),stamp=figure.querySelector('time')
   const headline=figure.querySelector('.live-line strong'),copy=figure.querySelector('.live-line span')
+  const overlay=figure.querySelector('[data-movie="start"]')
   const saved=positions.get(key)
   let jump=saved?.time||0,track
-  v.muted=saved?.muted??true
-  if(saved?.paused){v.dataset.stopped='yes';v.autoplay=false}
+  v.muted=saved?.muted??!sound
   const restore=()=>{if(jump>0){v.currentTime=jump;jump=0}}
   v.addEventListener('loadedmetadata',restore)
   function sync(){
-   const name=v.paused?choose('Play','播放'):choose('Pause','暂停')
+   const name=v.ended?choose('Replay','重播'):v.paused?choose('Play','播放'):choose('Pause','暂停')
+   overlay.hidden=!v.paused
+   overlay.setAttribute('aria-label',name+' · '+v.getAttribute('aria-label'))
    play.setAttribute('aria-label',name+' · '+v.getAttribute('aria-label'))
    play.title=name;play.innerHTML=icon(v.paused?'play':'pause')
    if(sound){
@@ -100,8 +94,8 @@ function startClips(){
     copy.textContent=choose(en,zh)
     document.querySelectorAll('[data-person]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.person===person.name)))
    }else{
-    const [,person,en,zh]=fieldNotes.filter(a=>a[0]<=t).at(-1)
-    headline.textContent=tr(memberNames[person])
+    const [,en,zh]=fieldNotes.filter(a=>a[0]<=t).at(-1)
+    headline.textContent=choose('Behind the scenes','项目实拍')
     copy.textContent=choose(en,zh)
    }
   }
@@ -120,30 +114,31 @@ function startClips(){
     speech.forEach(([t,en,zh],i)=>track.addCue(new VTTCue(t,speech[i+1]?.[0]??clips.voices[2],choose(en,zh))))
     track.mode='hidden'
    }
-   sound.onclick=()=>{v.muted=!v.muted;if(!v.muted){v.dataset.stopped='no';run(v)}sync()}
+   sound.onclick=()=>{v.muted=!v.muted;sync()}
    v.onvolumechange=sync
    document.querySelectorAll('[data-person]').forEach(b=>{
     b.onclick=()=>{
      seek(people.find(p=>b.dataset.person===p.name).start)
-     v.dataset.stopped='no';run(v)
+     run(v)
      if(matchMedia('(max-width: 920px)').matches)figure.scrollIntoView({block:'center'})
     }
    })
   }
   v.addEventListener('pause',sync);v.addEventListener('play',sync)
-  play.onclick=()=>{
-   v.dataset.stopped=v.paused?'no':'yes'
-   if(v.paused)run(v)
-   else v.pause()
-  }
+  v.addEventListener('ended',sync)
+  overlay.onclick=()=>run(v)
+  play.onclick=()=>v.paused?run(v):v.pause()
+  v.onclick=()=>{if(!v.controls)play.click()}
+  v.addEventListener('error',()=>{
+   if(bar)stamp.textContent=choose('Error','加载失败')
+   else figure.querySelector('.film-title').textContent=choose('Video unavailable','视频暂时无法加载')
+  })
   if(!v.requestFullscreen&&!v.webkitEnterFullscreen)expand.hidden=true
-  expand.onclick=()=>{if(v.requestFullscreen)v.requestFullscreen().catch(()=>v.webkitEnterFullscreen?.());else v.webkitEnterFullscreen()}
+  expand.onclick=()=>{load(v);if(v.requestFullscreen)v.requestFullscreen().catch(()=>v.webkitEnterFullscreen?.());else v.webkitEnterFullscreen()}
   function fullscreen(enter){v.controls=enter;if(track)track.mode=enter?'showing':'hidden'}
   v.onfullscreenchange=()=>fullscreen(document.fullscreenElement===v)
   v.addEventListener('webkitbeginfullscreen',()=>fullscreen(true))
   v.addEventListener('webkitendfullscreen',()=>fullscreen(false))
-  if(playerObserver){loadObserver.observe(v);playerObserver.observe(v)}
-  else if(!saved?.paused)run(v)
   sync()
  })
 }
@@ -164,15 +159,19 @@ function render(){
  <div class="eyebrow">${icon('wave')}${choose('Conrad Challenge 2027','康莱德创新挑战赛 2027')}<i></i>${choose('Energy & Environment','能源与环境')}</div>
  <h1>Ocean-Gel</h1>
  <p>${choose('A seaweed-based ice pack<br> for fresh food delivery.','为生鲜配送设计的<br>海藻酸盐冰袋。')}</p>
+ <div class="stages">
+  <span><b>${choose('Gen 1','第一代')}</b>${choose('200 g water pouch · Tested','200 g 水袋 · 已完成首轮对照')}</span>
+  <span><b>${choose('Gen 2','第二代')}</b>${choose('500 g gel core · In development','500 g 凝胶芯 · 研发中')}</span>
+ </div>
  <div class="buttons"><a class="btn" href="#technology">${choose('Explore technology','探索技术')}${icon('down')}</a>
  <a class="film" href="#evidence"><span>${icon('arrow')}</span>${choose('View results','实验结果')}</a></div>
  </div>
  <button class="hot" data-open="pack" aria-label="${choose('About the 500 g design','了解 500 g 设计')}">${icon('plus')}</button>
- ${ai('Gel core','凝胶芯')}
+ ${illustration('Design concept · Gen 2, 500 g','设计示意 · 第二代 500 g 凝胶芯')}
  </section>
  <section class="strip wrap">
- <div><span class="mini">${choose('Water pouch trial','第一代水袋')}</span><a href="#evidence">${choose('View test results','查看对照结果')}${icon('arrow')}</a></div>
- ${[['timer','236',choose('min','分钟'),choose('Median time to 8 °C','至 8 ℃ 中位用时')],['drop','0.2',choose('g','克'),choose('Group leakage','组级渗漏量')],['leaf','38','%',choose('Film dry mass loss · 8 weeks','袋壁干重损失 · 8 周')]].map(([ic,n,u,text],i)=>`<button data-stat="${i}">${icon(ic)}<span><strong>${n}<em>${u}</em></strong>${text}</span></button>`).join('')}
+ <div><span class="mini">${choose('Gen 1 · 200 g water pouch','第一代 · 200 g 水袋首轮结果')}</span><a href="#evidence">${choose('View test results','查看对照结果')}${icon('arrow')}</a></div>
+ ${[['timer','236',choose('min','分钟'),choose('Median time to 8 °C','至 8 ℃ 中位用时')],['drop','0.2',choose('g','克'),choose('Leakage in the pouch group','水袋组渗漏量')],['leaf','38','%',choose('Film dry mass loss · 8 weeks','袋壁干重损失 · 8 周')]].map(([ic,n,u,text],i)=>`<button data-stat="${i}">${icon(ic)}<span><strong>${n}<em>${u}</em></strong>${text}</span></button>`).join('')}
  </section>
  <section id="story" class="wrap split block">
  ${clip('fieldwork')}
@@ -199,87 +198,100 @@ function render(){
  <div id="specs" class="heading"><h3>${choose('Design specifications','结构与工艺参数')}</h3><div id="switch"></div></div>
  <div class="split tech"><figure id="drawing"></figure><div id="gen"></div></div>
  <div id="workbench">
- <div class="mini">${choose('First prototype   /   Student footage','第一代水袋   /   学生实拍')}</div>
+ <div class="mini">${choose('Gen 1   /   Our workshop','第一代水袋   /   制作过程')}</div>
  <h3>${choose('From beaker to pouch','从烧杯到样袋')}</h3>
- <p>${choose('Three steps the students filmed while exploring the water pouch. These demonstrations were recorded separately. The trial results below come from the team’s technical report.','三段实拍分别记录了配液、成袋和装水的操作。镜头由同学们分开录制，下方的对照数据来自团队技术报告。')}</p>
- <div class="bench-grid">${handsOn.map(([key,name,action,body],i)=>`<article>
+ <p>${choose('We filmed three steps as we made our first water pouch. Select a clip to watch.','我们团队录下了制作水袋的三个步骤。点击画面，看看我们怎样配液、成袋和装水。')}</p>
+ <div class="bench-grid">${handsOn.map(([key,action,body],i)=>`<article>
  ${clip(key)}
  <h4><b>0${i+1}</b>${tr(action)}</h4><p>${tr(body)}</p>
  </article>`).join('')}</div>
  </div>
  </div></section>
  <section id="evidence" class="block wrap">
- ${label('03',choose('First prototype  /  Results','第一代水袋  /  对照结果'))}
- <div class="heading"><h2>${choose('The first trials','首轮实验')}</h2><div id="testChoice"></div></div>
+ ${label('03',choose('Gen 1  /  200 g water pouch','第一代  /  200 g 水袋'))}
+ <div class="heading"><h2>${choose('What we measured','我们的首轮实验')}</h2><div id="testChoice"></div></div>
  <div id="results" aria-live="polite"></div>
  <details id="protocol"><summary>${choose('What did we compare?','这轮实验怎样对照？')}${icon('plus')}</summary>
  <p>${choose('A was a commercial ice pack of about 200 g. We filled B, the alginate pouch, and C, the plastic pouch, with 200 g of water each. For cooling, we timed the load in each run until it first reached 8 °C. We sorted the three times in each group and took the middle one.','A 为约 200 g 商用冰袋。B 为海藻酸盐水袋、C 为普通塑料水袋，均装 200 g 水。每次记录载荷首次达到 8 ℃ 的时间，将每组三次读数从小到大排列，取中间值。')}</p>
  <p>${choose('Compared with A, the median for B was 26 minutes later (26 ÷ 210 ≈ 12.4%). Compared with C, it was 44 minutes later (44 ÷ 192 ≈ 22.9%). The soil study used only the first pouch wall. The lost fraction equals the initial dry mass minus the recovered dry mass, divided by the initial dry mass.','B 组中位时间比 A 组晚 26 分钟（26 ÷ 210 ≈ 12.4%），比 C 组晚 44 分钟（44 ÷ 192 ≈ 22.9%）。土埋观察只用第一代袋壁，干重损失率为初始干重与回收干重之差除以初始干重。')}</p></details>
  <div class="future">
  ${clip('cooler')}
- <div><div class="mini">${choose('Next study   /   Planned','下一轮试验   /   计划中')}</div>
+ <div><div class="mini">${choose('Gen 2   /   Planned test','第二代   /   试验计划')}</div>
  <h3>${choose('How will we test the gel core?','凝胶芯怎么测？')}</h3>
  <p>${choose('At 30 °C, each 3 L box will hold a 500 g pack and a 500 g pre-chilled load. We will record temperature every minute and repeat each design three times. The goal is four continuous hours at 2–8 °C.','在 30 ℃ 环境中，每个 3 L 保温箱放入 500 g 冰袋和 500 g 预冷载荷。每分钟记录温度，每种设计重复三次。目标是连续 4 小时保持在 2–8 ℃。')}</p>
  <p class="note">${choose('This model illustrates the setup. Probe positions and box layouts must match across trials.','模型展示试验布置思路，各组需统一探头位置与箱内摆位。')}</p>
  <button class="link" id="nextTests">${choose('Read the test plan','查看验证方案')}${icon('arrow')}</button></div></div>
  </section>
  <section id="business" class="wash block"><div class="wrap">
- ${label('04',choose('Business model','商业模式'))}
- <div class="route-intro"><h2>S2B2C</h2><p>${choose('Our plan has two sales channels. We supply materials to packaging factories and sell finished ice packs to fresh food brands and retailers. Shoppers receive the packs with their orders.','计划通过两条渠道获得收入。向包装袋工厂供应原料，向生鲜品牌和商家销售成品冰袋。消费者随订单收到冰袋，使用体验会影响商家的下一次采购。')}</p></div>
+ ${label('04',choose('Customers','服务对象'))}
+ <div class="route-intro"><h2>${choose('Who we serve','我们服务谁')}</h2>
+ <p>${choose('We’re starting with fresh food shops. We want to find out whether packaging factories can make our pouches consistently and whether customers find them easier to handle at home.','我们准备从生鲜门店开始试点。打包时好不好用，工厂能不能稳定生产，收货后是否容易处理，这些都是我们要一起验证的问题。')}</p></div>
  <div class="routes">${routes.map((r,i)=>`<article>
- <div class="route-id"><b>${r.letter}</b>${tr(r.kind)}${i===2?'':icon('arrow')}</div>
- <figure><img width="1200" height="800" src="${r.photo}" alt="${tr(r.alt)}">${ai('Scenario','场景示意')}</figure>
- <h3>${tr(r.name)}</h3><p>${tr(r.body)}</p><strong>${tr(r.flow)}</strong>
+ <figure><img width="1200" height="800" src="${r.photo}" alt="${tr(r.alt)}">${illustration('Illustration','场景示意')}</figure>
+ <h3>${tr(r.name)}</h3><p>${tr(r.body)}</p>
  </article>`).join('')}</div>
- <p class="caption">${choose('Proposed customer interactions. The illustrations do not depict existing customers or signed partnerships.','以上为拟议的客户互动场景。人物与场景由 AI 生成，不代表已有客户或签约合作。')}</p>
- <details id="canvas"><summary>${choose('Explore the 12-part Lean Canvas','展开 12 项创新画布')}${icon('plus')}</summary><div class="canvas-grid">
- ${canvasItems.map(([en,zh,a,b],i)=>`<article><b>${String(i+1).padStart(2,'0')}</b><h3>${choose(en,zh)}</h3><p>${choose(a,b)}</p></article>`).join('')}</div></details>
+ <a class="link" href="#pilot">${choose('See pilot pricing','查看门店试点报价')}${icon('down')}</a>
  </div></section>
- <section class="ink block" id="pilot"><div class="wrap split">
- <div>${label('04.1',choose('Planned pilot','试点计划'))}
- <h2>${choose('Would shops reorder?','门店会复购吗？')}</h2>
- <p>${choose('We plan to offer three fresh food shops 200 packs each for a two-week trial. Owners will compare costs, packers will record leaks and packing time, and customers will tell us how they handled the used packs. No shops have signed yet.','计划邀请三家生鲜店各试用 200 袋，为期两周。店主比较成本，打包员记录渗漏和操作时间，收货人反馈如何处理冰袋。尚未签订试点。')}</p>
- <div class="calc"><label for="price">${choose('Trial price per pack','试点单价')} <output id="priceVal"></output></label>
- <input type="range" min="1" max="1.50" step=".01" value="${price}" id="price">
- <div><span>${choose('Estimated cost','估算成本')}<b>¥0.86</b></span><span>${choose('Contribution','单袋贡献')}<b id="contrib"></b></span><span>${choose('Margin','贡献率')}<b id="margin"></b></span></div>
- <p>${choose('Model for 10,000 gel-core packs. A small trial may cost more.','按一万袋凝胶芯估算，小批量成本可能更高。')}</p></div>
- <button class="link" data-open="business">${choose('Costs, alternatives & funding','成本、替代方案和资金')}${icon('up')}</button></div>
- <figure><img src="assets/shop.webp" alt="${choose('Concept pack among boxed fruit','生鲜包装场景示意')}">${ai('Packing example','打包场景')}</figure>
- </div></section>
- <section id="team" class="block wrap">${label('05',choose('The team','团队介绍'))}
+ <section class="block wrap" id="pilot">
+ ${label('05',choose('Pricing & enquiries','定价与询价'))}
+ <div class="offer-grid">
+ <div class="service-info">
+ <h2>${choose('A two-week shop trial','门店试用两周')}</h2>
+ <p>${choose('Once our 500 g gel-core pack passes cooling and leak tests, we plan to invite three shops to run a pilot. We’re taking enquiries while testing continues.','第二代 500 g 凝胶芯冰袋还在研发中。等保冷和防漏测试通过后，我们计划邀请三家门店试用。目前可咨询试点安排。')}</p>
+ <figure><img width="1448" height="1086" src="assets/shop.webp" alt="${choose('Illustration of a gel pack inside a fruit delivery box','凝胶冰袋与生鲜水果装箱示意')}">${illustration('Packing concept','装箱示意')}</figure>
+ <ol class="service-list">
+ <li><b>${choose('Plan together','试用前')}</b>${choose('We agree on order types, delivery times and a packing method with your team.','和门店选定商品、配送时长和打包方式。')}</li>
+ <li><b>${choose('Compare packs','试用中')}</b>${choose('Compare our packs with your current ones on similar orders. Track temperature, leaks and packing time.','每店试用 200 袋，用相近订单与现用冰袋对照，记录温度、渗漏和打包时间。')}</li>
+ <li><b>${choose('Review results','试用后')}</b>${choose('We review the records and customer feedback with you before you decide on a repeat order.','一起查看记录和收货反馈，再由门店决定是否复购。')}</li>
+ </ol>
+ </div>
+ <div class="quotation">
+ <div class="quote-top"><h3>${choose('Pilot estimate','试点参考报价')}</h3><span>${choose('Gen 2 · In development','第二代 · 研发中')}</span></div>
+ <div class="unit-price"><strong>¥1.20</strong>${choose('per pack','每袋')}</div>
+ <div class="shop-count"><span>${choose('Number of shops','试点门店数')}</span>
+ <div role="group" aria-label="${choose('Number of shops','试点门店数')}">${[1,2,3].map(n=>`<button type="button" data-shops="${n}" aria-pressed="${n===shops}">${n}</button>`).join('')}</div></div>
+ <dl class="quote-details">
+ <div><dt>${choose('Per shop','单店试用')}</dt><dd>${choose('200 packs · ¥240','200 袋 · ¥240')}</dd></div>
+ <div><dt>${choose('Total quantity','合计数量')}</dt><dd id="quantity"></dd></div>
+ <div class="quote-total"><dt>${choose('Estimated total','预计总额')}</dt><dd><output id="quotedTotal" aria-live="polite"></output></dd></div>
+ </dl>
+ <p class="terms">${choose('The estimate covers packs for the trial. We’ll confirm availability, shipping and the final quote with you before any order.','以上为试点冰袋估价。供货时间、配送费用和最终报价需与门店另行确认。')}</p>
+ <a id="enquiry" class="btn" target="_blank" rel="noopener noreferrer" aria-describedby="public-note">${choose('Enquire publicly on GitHub','在 GitHub 公开询价')}${icon('up')}</a>
+ <p id="public-note">${choose('Requires a GitHub account. Check the draft before posting. Enquiries and replies are public. Please leave out personal details and confidential information.','需登录 GitHub。核对草稿后再提交，我们会在同一条公开留言下回复。请勿填写姓名、电话、详细地址或商业机密。')}</p>
+ </div></div>
+ </section>
+ <section id="team" class="block wrap">${label('06',choose('The team','团队介绍'))}
  <h2>${choose('Meet phycoForge','认识 phycoForge')}</h2>
- <p class="team-intro">${choose('Hear the five students behind Ocean-Gel describe their work. Select a name to jump to that speaker.','听五位同学讲述各自的工作。选择姓名可直接跳到对应的原声片段。')}</p>
+ <p class="team-intro">${choose('Select a team member to hear their introduction.','点击姓名，听我们介绍各自的职责。')}</p>
  <div class="team-stage">
  ${clip('voices')}
- <div class="people">${people.map(({name,title,task,start})=>{
-  const i=scenes.findIndex(s=>s.name===name),full=tr(memberNames[name])
+ <div class="people">${people.map(({name,title,role,task})=>{
+  const full=tr(memberNames[name])
   return `<article>
-   <button class="speaker" data-person="${name}" aria-pressed="false" aria-label="${choose('Jump to ','跳到 ')}${full} · ${clockText(start)}">
+   <button class="speaker" data-person="${name}" aria-pressed="false" aria-label="${choose('Play introduction by ','播放介绍 · ')}${full} · ${memberNames[name][1-lang]} · ${title} · ${tr(role)} · ${tr(task)}">
     <img width="800" height="800" src="${portraits[name]}" alt="">
     <span class="speaker-copy"><strong>${full} <small lang="${choose('zh-CN','en')}">${memberNames[name][1-lang]}</small></strong>
     <span class="speaker-task">${tr(task)}</span></span>
-    <span class="speaker-time"><b>${title}</b><small>${clockText(start)}</small></span>
+    <span class="speaker-role"><b>${title}</b></span>
    </button>
-   <button class="task-link" data-scene="${i}" aria-haspopup="dialog" aria-label="${choose('View '+full+'’s filming checklist', '查看 '+full+' 的拍摄清单')}">${tr(scenes[i].action)}${icon('up')}</button>
   </article>`}).join('')}</div>
  </div>
- <small class="portrait-credit">${choose('Students recorded the introductions in English. Subtitles are edited for clarity. Portraits are AI edits of team photos. Select a lab task to view its filming checklist.','自述由学生用英文录制，字幕按原意精简。小头像由 AI 根据成员照片制作。点击实验动作可查看拍摄清单。')}</small>
- <details id="refs"><summary>${choose('Research sources & image credits','研究来源与图像说明')}${icon('plus')}</summary>
- <p>${choose('Prototype dimensions, formulation and first trial results come from the phycoForge technical report, sections 2–6. The team’s technical brief, sections 4–10, describes the gel core, future trials and cost assumptions. These are team-reported figures. The following publications explain the methods.','配方、尺寸和首轮数据见团队《外卖冰袋技术方案与技术路线》第 2–6 节。下一代设计、试验计划与成本假设见《技术brief》第 4–10 节。数据由团队报告，下列文献用于解释方法。')}</p>
- ${sources.map(s=>`<a href="${s[3]}" target="_blank" rel="noopener noreferrer">${s[2]} · ${tr(s)} ${icon('up')}</a>`).join('')}
- <p>${choose('The student videos are edited from original team recordings. The product, packing and customer scenarios are AI illustrations. AI helped standardize the backgrounds, lighting and clothing in the team portraits. The diagrams and four five-second animations illustrate the designs, material behaviour and planned test setup. AI assisted with layout, code and writing.','标注“学生实拍”的视频由团队原片剪辑。产品、装箱及三类客户场景为 AI 概念图。团队头像使用 AI 统一了背景、光线和着装。结构图和四段 5 秒动画为原理及试验方案示意，非实验实拍。页面布局、代码及文字使用了 AI 辅助。')}</p></details>
  </section>`
  $('#credit').textContent=choose('Ocean-Gel   /   2026   ·   phycoForge','Ocean-Gel   /   2026   ·   phycoForge')
  $('#back').innerHTML=choose('Back to top','回到顶部')+icon('back')
- $('#price').oninput=e=>{price=Number(e.target.value);calculate()}
- calculate();drawGen();drawTest();startClips();markNav()
+ updateQuote();drawGen();drawTest();startClips();markNav()
 }
-function calculate(){
- $('#priceVal').textContent='¥'+price.toFixed(2)
- $('#contrib').textContent='¥'+(price-.86).toFixed(2)
- $('#margin').textContent=((price-.86)/price*100).toFixed(1)+'%'
+function updateQuote(){
+ const quantity=shops*200,total=quantity*1.2
+ $('#quantity').textContent=quantity+choose(' packs',' 袋')
+ $('#quotedTotal').textContent='¥'+total.toFixed(2)
+ document.querySelectorAll('[data-shops]').forEach(button=>button.setAttribute('aria-pressed',String(+button.dataset.shops===shops)))
+ const title=choose('Ocean-Gel shop pilot enquiry','Ocean-Gel 门店试点询价')+' · '+quantity+choose(' packs',' 袋')
+ const message=choose(
+  `We’re interested in the proposed two-week trial of the 500 g gel-core pack.\n\nShops: ${shops}\nPacks: ${quantity}\nIndicative cost: ¥${total}\n\nPlease confirm when the pilot could begin, the final price and delivery terms.\n\nOptional: product category and typical delivery time.\nThis thread is public. Do not include personal or confidential information.`,
+  `我们想了解第二代 500 g 凝胶芯冰袋的两周试点。\n\n门店数量：${shops} 家\n试用数量：${quantity} 袋\n参考总额：¥${total}\n\n希望了解试点时间、最终报价和配送条件。\n\n可补充商品类型和通常配送时长。\n此留言公开，请勿填写私人信息或商业机密。`)
+ $('#enquiry').href='https://github.com/phycoforge2026/ocean-gel/issues/new?'+new URLSearchParams({title,body:message})
 }
-
 function sketch(data){
  const stroke='#16766e'
  const bag=`<g stroke="#298982" stroke-width="1.6">
@@ -319,30 +331,8 @@ function drawTest(){
  <h3>${tr(d.name)}</h3><p>${tr(d.note)}</p>
  ${d.vals.map((val,i)=>`<div class="entry ${i===1?'bright':''}"><div>${tr(names[i])}<b>${val}${test===2?'%':''}</b></div>
  <div class="rail"><i style="width:${100*val/d.max}%"></i></div>
- ${d.raw?`<span>${choose('Samples','各样本')} &nbsp; ${d.raw[i]}</span>`:''}</div>`).join('')}
- </div><div class="finding"><strong>${d.stat}<em>${tr(d.unit)}</em></strong><h3>${tr(d.headline)}</h3><p>${tr(d.copy)}</p><small>${choose('Source · Team technical report, section 6.'+(test+1),'来源 · 团队技术方案，第 6.'+(test+1)+' 节')}</small></div>`
-}
-let activeScene = 0
-function showScene(index) {
- activeScene=(index+scenes.length)%scenes.length
- const step=scenes[activeScene],box=$('#overlay')
- const view = `<div class="scene-head">
-  <div><div class="mini">${choose('Filming checklist','拍摄清单')} <b>0${activeScene+1} / 05</b></div>
-   <div class="scene-progress" aria-hidden="true">${scenes.map((_,i)=>`<i class="${i===activeScene?'current':i<activeScene?'done':''}"></i>`).join('')}</div></div>
-  <button class="close" aria-label="${choose('Close','关闭')}">${icon('close')}</button></div>
-  <div class="scene-copy" aria-live="polite"><span class="byline">${tr(memberNames[step.name])} · <b lang="${choose('zh-CN','en')}">${memberNames[step.name][1-lang]}</b></span>
-  <h2 id="dialogtitle">${tr(step.action)}</h2>
-  <div class="topic"><h3>${choose('Video topic','视频主题')}</h3><p>${tr(step.topic)}</p></div>
-  <h3>${choose('Evidence to collect','建议保留的证据')}</h3>
-  <ul>${step.evidence.map(item=>`<li>${tr(item)}</li>`).join('')}</ul></div>
-  <div class="scene-controls"><button data-step="-1">${icon('arrow')}${choose('Previous','上一步')}</button><button data-step="1">${choose('Next','下一步')}${icon('arrow')}</button></div>`
- const prior=document.activeElement?.dataset?.step
- box.className='scene'
- box.innerHTML=view
- if(!box.open)box.showModal()
- if(prior)box.querySelector('[data-step="'+prior+'"]').focus({preventScroll:true})
- else box.querySelector('.close').focus({preventScroll:true})
- box.scrollTop=0
+ ${d.raw?`<span>${choose('Recorded times','三次记录')} &nbsp; ${d.raw[i]}</span>`:''}</div>`).join('')}
+ </div><div class="finding"><strong>${d.stat}<em>${tr(d.unit)}</em></strong><h3>${tr(d.headline)}</h3><p>${tr(d.copy)}</p><p class="data-caveat">${tr(d.limit)}</p></div>`
 }
 function showDialog(which){
  const t=choose
@@ -350,24 +340,16 @@ function showDialog(which){
  const brief=`<div class="mini">phycoForge   /   Ocean-Gel</div>
  <h2 id="dialogtitle">${t('Project brief','项目简述')}</h2>
  <h3>${t('The question','我们想解决什么')}</h3>
- <p>${t('Can we keep groceries cold in transit while making the used ice pack easier for households to handle? Five students are testing how seaweed-derived alginate can change both the pouch and the cooling core.','冰袋能否在配送中保持低温，又能让收货人更容易处理？五位学生正在研究海藻酸盐分别用在袋壁和冷芯时的表现。')}</p>
+ <p>${t('Can we keep groceries cold in transit while making the used ice pack easier for households to handle? We’re testing two ways to use seaweed-derived alginate in an ice pack.','冰袋能否在配送中保持低温，又能让收货人更容易处理？我们在研究海藻酸盐分别用在袋壁和冷芯时的表现。')}</p>
  <h3>${t('What we tested','已经测到什么')}</h3>
- <p>${t('In the first trial, the load cooled by our alginate pouch filled with 200 g of water reached 8 °C in a median of 236 minutes. That was 26 minutes later than with a commercial pack. Each design had three samples.','第一代海藻酸盐水袋装水 200 g，至 8 ℃ 中位用时为 236 分钟，比商用组晚 26 分钟。每组 3 个样本。')}</p>
+ <p>${t('In the first trial, the load cooled by our alginate pouch filled with 200 g of water reached 8 °C in a median of 236 minutes. That was 26 minutes later than with a commercial pack. Each design had three samples.','第一代水袋装水 200 g。我们每组测了三次，水袋组载荷升到 8 ℃ 的中位用时为 236 分钟，比商用组晚 26 分钟。')}</p>
  <h3>${t('The next decision','下一步')}</h3>
  <p>${t('For the 500 g gel-core concept, we need cooling and leak tests, evidence on whole-pack disposal and a processor willing to accept the pack. We then plan a paid trial with three shops at a proposed ¥1.20 per pack.','500 g 凝胶芯方案需验证保冷、防漏和整包处置，并确认处理方愿意接收。随后计划以每袋 1.20 元邀请三家门店付费试用。')}</p>
  <a class="btn" href="#evidence">${t('View results','查看实验结果')}${icon('down')}</a>`
- const business=`<div class="mini">04 / ${t('Pilot assumptions','试点假设')}</div><h2 id="dialogtitle">${t('Inside the pilot','门店试点')}</h2>
- <h3>${t('A shop’s choices','店主有哪些选择')}</h3>
- <p>${t('A plastic water bag gives us a low-cost reference. Commercial gel packs set a familiar benchmark for cooling. For paper pouches, staff and customers still need clear disposal instructions. We will check local processing options before recommending a route.','塑料水袋提供低成本参照，商用凝胶冰袋提供保冷基准。纸袋方案也需要清楚的用后处理说明。我们会先向当地处理机构确认接收条件，再给出建议。')}</p>
- <h3>${t('What goes into ¥0.86','0.86 元包括什么')}</h3>
- <p>${t('Our estimate assumes 10,000 gel-core packs at 500 g each. Each uses 6 g of alginate at a listed ¥85/kg. Other costs are budget estimates.','按一万袋、每袋 500 g 估算。每袋海藻酸钠用量暂按 6 g，挂牌价每公斤 85 元。其余各项为预算。')}</p>
- ${[['Alginate','海藻酸钠',51],['Calcium salts and additives','钙盐和添加剂',1],['Film','外膜',9],['Mesh, insulation and liner','网、隔热层和内衬',5],['Filling and sealing','灌装与封口',10],['Freezing','冷冻',3],['Box and delivery','外箱与运输',7]].map(a=>`<div class="cost"><span>${tr(a)}</span><i aria-hidden="true" style="--pct:${100*a[2]/86}%"></i><b>¥${(a[2]/100).toFixed(2)}</b></div>`).join('')}
- <p>${t('At ¥1.20, a 30% contribution margin requires a cost of ¥0.84 or less. To get there, we will test whether simplifying the layers saves ¥0.02 without increasing leaks.','按拟议试价 1.20 元，贡献率要到 30%，成本须降至 0.84 元或更低。我们会验证简化层材能否在不增加渗漏的前提下节约 0.02 元。')}</p>
- <h3>${t('Scale and funding','单店规模与资金')}</h3><p>${t('For example, 20 daily orders × 50% chilled × 1.5 packs × 350 days gives 5,250 packs per shop per year. Our plan seeks ¥100,000 for independent tests, materials, instruments, trial production, visits and retesting. Funding is still open.','单店示例按每日 20 单、半数需冷藏、每单 1.5 袋、每年 350 天计，共 5,250 袋。团队拟筹集 10 万元用于检测、原料、仪器、试制、走访和复测，资金尚未落实。')}</p>`
- const pack=`<div class="mini">${t('AI concept image','AI 概念图')}</div><h2 id="dialogtitle">${t('The 500 g concept','500 g 凝胶芯方案')}</h2><p>${tr(generations[1].lead)} ${t('All three results below the image belong to the earlier water-filled design.','主图下方的三项数据均来自早期装水设计。')}</p><button id="toGel" class="btn">${t('Explore the layers','查看分层')}${icon('down')}</button>`
+ const pack=`<div class="mini">${t('Design concept','设计示意')}</div><h2 id="dialogtitle">${t('The 500 g concept','500 g 凝胶芯方案')}</h2><p>${tr(generations[1].lead)} ${t('All three results below the image belong to the earlier water-filled design.','主图下方的三项数据均来自早期装水设计。')}</p><button id="toGel" class="btn">${t('Explore the layers','查看分层')}${icon('down')}</button>`
  const box=$('#overlay')
  box.className=which
- const copy=({summary:brief,business,pack})[which]
+ const copy=({summary:brief,pack})[which]
  const split=copy.indexOf('</h2>')+5
  box.innerHTML=`<div class="modal-head">${copy.slice(0,split)}${close}</div><div class="modal-body">${copy.slice(split)}</div>`
  box.showModal();box.scrollTop=0
@@ -402,13 +384,19 @@ document.addEventListener('click',e=>{
   const current=[...document.querySelectorAll('main>section')].filter(a=>a.getBoundingClientRect().top<innerHeight*.4).at(-1)||$('.hero')
   const ix=[...$('main').children].indexOf(current),offset=current.getBoundingClientRect().top
   const opened=[...document.querySelectorAll('details')].map(d=>d.open)
-  lang=1-lang;render()
+  lang=1-lang
+  if(location.protocol.startsWith('http')){
+   const url=new URL(location.href)
+   if(lang)url.searchParams.set('lang','zh')
+   else url.searchParams.delete('lang')
+   history.replaceState(null,'',url)
+  }
+  render()
   document.querySelectorAll('details').forEach((d,i)=>d.open=opened[i])
   window.scrollBy({top:$('main').children[ix].getBoundingClientRect().top-offset,behavior:'instant'})
  }
  if(b.dataset.open)showDialog(b.dataset.open)
- if(b.dataset.scene!=null)showScene(+b.dataset.scene)
- if(b.dataset.step!=null)showScene(activeScene+Number(b.dataset.step))
+ if(b.dataset.shops){shops=Number(b.dataset.shops);updateQuote()}
  if(b.id==='toGel'||b.id==='nextTests')toGel(b.id==='nextTests')
  if(b.dataset.gen!=null){gen=+b.dataset.gen;drawGen();$('[data-gen="'+gen+'"]').focus({preventScroll:true})}
  if(b.dataset.test!=null){test=+b.dataset.test;drawTest();$('[data-test="'+test+'"]').focus({preventScroll:true})}
@@ -416,10 +404,6 @@ document.addEventListener('click',e=>{
 })
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape')toggleMenu(false)
- if($('#overlay').open && $('#overlay').classList.contains('scene')){
-  if(e.key==='ArrowRight')showScene(activeScene+1)
-  if(e.key==='ArrowLeft')showScene(activeScene-1)
- }
 })
 window.addEventListener('scroll',markNav,{passive:true})
 render()
