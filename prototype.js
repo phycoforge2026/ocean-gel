@@ -33,15 +33,17 @@ function clip(key){
  const voices=key==='voices',field=key==='fieldwork',long=voices||field
  const student=long||handsOn.some(([id])=>id===key)
  const caption=tr(title)
+ const mediaUrl=url=>url.startsWith('assets/')?url+'?v=audio1':url
  return `<figure class="movie ${key}" data-film="${key}">
- <div class="movie-frame"><video width="${voices?800:960}" height="${voices?600:540}" playsinline preload="none" poster="${poster}" data-src="${src}" aria-label="${tr(title)}"></video>
+ <div class="movie-frame"><video width="${voices?800:960}" height="${voices?600:540}" playsinline preload="none" poster="${mediaUrl(poster)}" data-src="${mediaUrl(src)}" aria-label="${tr(title)}"></video>
  <button class="play-overlay" data-movie="start" aria-label="${choose('Play','播放')} · ${caption}">${icon('play')}</button>
  ${student?`<b class="real-tag">${choose('Team footage','团队实拍')}</b>`:''}</div>
  ${long?`<div class="live-line"><strong></strong><span></span></div>`:''}
+ ${narration[key]?`<div class="narration-line">${tr(narration[key])}</div>`:''}
  <figcaption>
  ${long?`<input class="scrub" type="range" min="0" max="${seconds}" step="0.1" value="0" aria-label="${choose('Seek in ','调整进度 · ')}${tr(title)}">`:''}
  <span class="film-title">${long?`<time>0:00</time> / ${clockText(Math.round(seconds))}`:`${caption} · ${Math.round(seconds)} s`}</span>
- ${voices?`<button data-movie="sound"></button>`:''}
+ <button data-movie="sound" type="button"></button>
  <button data-movie="toggle" aria-label="${choose('Play','播放')}">${icon('play')}</button>
  <button data-movie="expand" aria-label="${choose('Full screen','全屏')}">${icon('expand')}</button>
  </figcaption></figure>`
@@ -59,7 +61,9 @@ function startClips(){
   document.querySelectorAll('.movie video').forEach(other=>{if(other!==v)other.pause()})
   load(v)
   if(v.ended)v.currentTime=0
-  v.play().catch(()=>{})
+  v.play().catch(err=>{
+   if(err.name!=='AbortError'&&v.isConnected){v.controls=true;v.closest('figure').querySelector('.play-overlay').hidden=true}
+  })
  }
  document.querySelectorAll('.movie').forEach(figure=>{
   const key=figure.dataset.film,v=figure.querySelector('video'),play=figure.querySelector('[data-movie="toggle"]'),expand=figure.querySelector('[data-movie="expand"]')
@@ -68,7 +72,7 @@ function startClips(){
   const overlay=figure.querySelector('[data-movie="start"]')
   const saved=positions.get(key)
   let jump=saved?.time||0,track
-  v.muted=saved?.muted??!sound
+  v.muted=saved?.muted??false
   const restore=()=>{if(jump>0){v.currentTime=jump;jump=0}}
   v.addEventListener('loadedmetadata',restore)
   function sync(){
@@ -77,17 +81,20 @@ function startClips(){
    overlay.setAttribute('aria-label',name+' · '+v.getAttribute('aria-label'))
    play.setAttribute('aria-label',name+' · '+v.getAttribute('aria-label'))
    play.title=name;play.innerHTML=icon(v.paused?'play':'pause')
-   if(sound){
-    const action=v.muted?choose('Unmute','打开原声'):choose('Mute','静音')
-    sound.setAttribute('aria-label',action);sound.innerHTML=icon(v.muted?'silent':'audible')+action
-   }
+   const quiet=v.muted||v.volume===0
+   const action=quiet?choose('Unmute','打开声音'):choose('Mute','静音')
+   const state=quiet?choose('Muted','已静音'):choose('Sound on','声音已开')
+   sound.title=action
+   sound.setAttribute('aria-label',action+' · '+v.getAttribute('aria-label'))
+   sound.dataset.muted=String(quiet)
+   sound.innerHTML=icon(quiet?'silent':'audible')+`<span>${state}</span>`
   }
   function update(){
    if(!bar)return
    const t=jump||v.currentTime
    bar.value=t;stamp.textContent=clockText(t)
    bar.style.setProperty('--progress',100*t/Number(bar.max)+'%')
-   if(sound){
+   if(key==='voices'){
     const person=people.filter(p=>p.start<=t).at(-1)
     const [,en,zh]=speech.filter(a=>a[0]<=t).at(-1)
     headline.textContent=tr(memberNames[person.name])+' · '+person.title
@@ -108,14 +115,19 @@ function startClips(){
    bar.oninput=()=>seek(+bar.value)
    v.ontimeupdate=update;v.onseeking=update;update()
   }
-  if(sound){
-   if(window.VTTCue){
-    track=v.addTextTrack('captions',choose('English','中文'),choose('en','zh'))
-    speech.forEach(([t,en,zh],i)=>track.addCue(new VTTCue(t,speech[i+1]?.[0]??clips.voices[2],choose(en,zh))))
-    track.mode='hidden'
-   }
-   sound.onclick=()=>{v.muted=!v.muted;sync()}
-   v.onvolumechange=sync
+  const cues=key==='voices'?speech:key==='fieldwork'?fieldNotes:narration[key]?[[0,...narration[key]]]:null
+  if(cues&&window.VTTCue){
+   track=v.addTextTrack('captions',choose('English','中文'),choose('en','zh'))
+   cues.forEach(([t,en,zh],i)=>track.addCue(new VTTCue(t,cues[i+1]?.[0]??clips[key][2],choose(en,zh))))
+   track.mode='hidden'
+  }
+  sound.onclick=()=>{
+   if(v.volume===0){v.volume=1;v.muted=false}
+   else v.muted=!v.muted
+   sync()
+  }
+  v.onvolumechange=sync
+  if(key==='voices'){
    document.querySelectorAll('[data-person]').forEach(b=>{
     b.onclick=()=>{
      seek(people.find(p=>b.dataset.person===p.name).start)

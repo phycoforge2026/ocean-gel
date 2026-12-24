@@ -137,12 +137,18 @@ const speech=[
  [80.5,'Thank you.','谢谢大家。']
 ]
 const fieldNotes=[
- [0,'Why rethink the ice pack?','为什么要改进冰袋？'],
- [4.4,'Introducing sodium alginate','认识海藻酸钠'],
- [8.8,'Reviewing an interview','回看访谈片段'],
- [10.8,'Checking a cost assumption','核对成本假设'],
- [15.2,'Sorting the project records','整理项目记录']
+ [0,'So, we are in urgent need for a new solution.','所以，我们迫切需要一个新的解决方案。'],
+ [4,'The sodium alginate powder is our main raw material.','海藻酸钠粉末是我们的主要原料。'],
+ [8.4,'Reviewing an interview','回看访谈片段'],
+ [10.4,'Steven, is this data feasible?','Steven，这个数据可行吗？'],
+ [14.2,'Sorting the project records','整理项目记录']
 ]
+const narration={
+ crosslink:['Calcium ions link the alginate chains into a network.','钙离子把海藻酸盐分子链连接成网。'],
+ pouch:['The fold forms the base. The clip seals the top.','折边形成袋底，夹子封住袋口。'],
+ layers:['A mesh supports the gel, and insulation slows heat transfer.','支撑网托住凝胶，隔热层减缓热量传递。'],
+ cooler:['In the next test, we’ll record the temperature every minute.','下一轮试验中，我们会每分钟记录一次温度。']
+}
 const handsOn=[
  ['mixing',['Preparing the solution','配液'],['We add the ingredients to a beaker and stir with a glass rod to mix them evenly.','我们把材料加入烧杯，用玻璃棒搅拌，让混合液更均匀。']],
  ['seams',['Making a pouch','成袋'],['We mark and cut the sheet, spread paste along the edges and press the folded seams together.','我们在片材上标记、裁切，沿边缘涂上糊液，再折边压合。']],
