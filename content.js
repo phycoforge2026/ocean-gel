@@ -52,14 +52,9 @@ items:[
 const coolingSamples=[[204,210,216],[228,236,244],[184,192,200]]
 const medians=coolingSamples.map(group=>[...group].sort((a,b)=>a-b)[1])
 const delay=i=>medians[1]-medians[i]
-const delayPct=i=>(100*delay(i)/medians[i]).toFixed(1)
 const leakage=[0.4,0.2,0.9]
 const leakDiff=i=>(leakage[i]-leakage[1]).toFixed(1)
 const recoveredPct=62,lossPct=100-recoveredPct
-const comparisonGroups=[
- 'A was a commercial pack weighing about 200 g. For B and C, we put 200 g of water in our alginate pouch and in a conventional plastic pouch, respectively.',
- 'A 组用约 200 g 的商用冰袋。B 组用我们的海藻酸盐袋，C 组用普通塑料袋，B、C 两组每袋各装 200 g 水。'
-]
 const tests=[
  {tab:['Cooling','保冷'],name:['Time for the load to first reach 8 °C','载荷首次达到 8 ℃ 的时间'],
   note:['Three samples per group. Each bar shows the median time in minutes.','每组 3 个样品。条形图显示各组时间的中位数，单位为分钟。'],
@@ -67,9 +62,6 @@ const tests=[
   headline:[`${delay(0)} minutes later than the commercial pack`,`比商用冰袋组晚 ${delay(0)} 分钟`],
   copy:[`With our pouch, the median was ${delay(2)} minutes longer than with the plastic water pouch. We tracked the temperature of the item we were keeping cold.`,`与普通塑料水袋组相比，我们的水袋组晚 ${delay(2)} 分钟。这里的“载荷”指箱内需要保冷的物品。`],
   limit:['We compared complete packs. The endpoint alone cannot tell us how long the load stayed at 2–8 °C or how much of the difference came from the film.','我们比较的是三种整袋。只看首次达到 8 ℃ 的时间，无法推断载荷在 2–8 ℃ 内持续了多久，也无法单独判断袋壁的作用。'],
-  method:['How did we compare cooling times?','保冷时间怎样比较？'],
-  details:[comparisonGroups,
-   [`We sorted the three times in each group and took the middle value. Compared with A, the median for B was ${delay(0)} minutes longer (${delay(0)} ÷ ${medians[0]} ≈ ${delayPct(0)}%). Compared with C, it was ${delay(2)} minutes longer (${delay(2)} ÷ ${medians[2]} ≈ ${delayPct(2)}%). These differences apply to this trial.`,`将每组 3 个样品的用时从小到大排列，取中间值。B 组比 A 组晚 ${delay(0)} 分钟（${delay(0)} ÷ ${medians[0]} ≈ ${delayPct(0)}%），比 C 组晚 ${delay(2)} 分钟（${delay(2)} ÷ ${medians[2]} ≈ ${delayPct(2)}%）。这些差异只反映本轮试验条件下的表现。`]],
   vals:medians,max:260,raw:coolingSamples.map(row=>row.join(' · '))},
  {tab:['Leakage','渗漏'],name:['Leakage by group','各组渗漏量'],
   note:['One reported figure per group, in grams.','每组只有一个汇总值，单位为克。'],
@@ -78,8 +70,7 @@ const tests=[
   copy:[`Our group recorded ${leakDiff(0)} g less leakage than the commercial group and ${leakDiff(2)} g less than the plastic water pouch group.`,`我们的水袋组比商用冰袋组少 ${leakDiff(0)} 克，比普通塑料水袋组少 ${leakDiff(2)} 克。`],
   limit:['We can compare these groups, but we don’t have individual weights to calculate an average per pouch or show how much leakage varied.','这三个汇总值无法说明每袋平均渗漏多少，也看不出同组各袋之间的差异。'],
   method:['How did we compare leakage?','渗漏量怎样比较？'],
-  details:[comparisonGroups,
-   [`We subtracted the B figure from A and C. To check repeatability, we need the weights of each pack, the scale resolution and a record of how condensation was removed.`,`我们用 A、C 两组的汇总值分别减去 B 组的汇总值。要判断结果是否稳定，还需要逐袋称重记录、天平分辨率和冷凝水处理记录。`]],
+  details:[[`We subtracted the B figure from A and C. To check repeatability, we need the weights of each pack, the scale resolution and a record of how condensation was removed.`,`我们用 A、C 两组的汇总值分别减去 B 组的汇总值。要判断结果是否稳定，还需要逐袋称重记录、天平分辨率和冷凝水处理记录。`]],
   vals:leakage,max:1},
  {tab:['Soil study','土埋'],name:['Pouch film after eight weeks in soil','袋壁土埋八周后'],
   note:['We used the initial dry mass of the film as the 100% baseline.','我们以袋壁的初始干重为 100%。'],

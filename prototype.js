@@ -223,7 +223,6 @@ function render(){
  ${label('03',choose('Gen 1  /  Pouch with 200 g of water','第一代  /  每袋装水 200 g'))}
  <div class="heading"><h2>${choose('What we measured','我们的首轮实验')}</h2><div id="testChoice"></div></div>
  <div id="results" aria-live="polite"></div>
- <details id="protocol"></details>
  <div class="future">
  ${clip('cooler')}
  <div><div class="mini">${choose('Gen 2   /   Planned test','第二代   /   试验计划')}</div>
@@ -266,9 +265,8 @@ function render(){
  <div class="quote-total"><dt>${choose('Estimated pack cost','冰袋预计金额')}</dt><dd><output id="quotedTotal" aria-live="polite"></output></dd></div>
  </dl>
  <p class="terms">${choose('This estimate covers finished packs for the trial. We’ll confirm timing, delivery charges and the final quote before you order.','以上按试点成品冰袋估算。下单前，我们会和门店确认供货时间、配送费用和最终报价。')}</p>
- <a id="enquiry" class="btn" target="_blank" rel="noopener noreferrer" aria-describedby="public-note">${choose('Shop enquiry on GitHub','门店在 GitHub 公开询价')}${icon('up')}</a>
- <a id="factory-enquiry" target="_blank" rel="noopener noreferrer" aria-describedby="public-note">${choose('Factory samples · Enquire separately','制袋厂联合打样 · 单独询价')}${icon('up')}</a>
- <p id="public-note">${choose('Both links open a draft on GitHub. Sign in and review it before posting. We’ll reply in the same public thread. Omit personal details and trade secrets.','两个入口都需登录 GitHub。请核对草稿后再提交，我们会在同一条公开留言下回复。请勿填写姓名、电话、详细地址或商业机密。')}</p>
+ <a id="enquiry" class="btn" target="_blank" rel="noopener noreferrer">${choose('Shop enquiry on GitHub','门店在 GitHub 公开询价')}${icon('up')}</a>
+ <a id="factory-enquiry" target="_blank" rel="noopener noreferrer">${choose('Factory samples · Enquire separately','制袋厂联合打样 · 单独询价')}${icon('up')}</a>
  </div></div>
  </section>
  <section id="team" class="block wrap">${label('06',choose('The team','团队介绍'))}
@@ -302,12 +300,12 @@ function updateQuote(){
  document.querySelectorAll('[data-shops]').forEach(button=>button.setAttribute('aria-pressed',String(+button.dataset.shops===shops)))
  const title=choose('Ocean-Gel shop pilot enquiry','Ocean-Gel 门店试点询价')+' · '+quantity+choose(' packs',' 袋')
  const message=choose(
-  `We’re interested in the proposed two-week trial of the 500 g gel-core pack.\n\n${shops} ${shops===1?'shop':'shops'} × ${pilot.packsPerShop} packs = ${quantity} packs\n${quantity} × ${yuan(pilot.unitFen)} = ${total} (RMB, estimated pack cost)\n\nPlease confirm timing, delivery charges and the final quote.\nOptional details: product category and typical delivery time.\nThis thread is public. Please omit private and confidential details.`,
-  `我们想了解第二代 500 g 凝胶芯冰袋的两周试点。\n\n${shops} 家门店 × 每店 ${pilot.packsPerShop} 袋 = ${quantity} 袋\n${quantity} 袋 × 每袋 ${yuan(pilot.unitFen)} = ${total}（人民币，冰袋参考金额）\n\n请确认试点时间、配送费用和最终报价。\n可补充商品类型和通常配送时长。请勿填写私人信息或商业机密。`)
+  `We’re interested in the proposed two-week trial of the 500 g gel-core pack.\n\n${shops} ${shops===1?'shop':'shops'} × ${pilot.packsPerShop} packs = ${quantity} packs\n${quantity} × ${yuan(pilot.unitFen)} = ${total} (RMB, estimated pack cost)\n\nPlease confirm timing, delivery charges and the final quote.`,
+  `我们想了解第二代 500 g 凝胶芯冰袋的两周试点。\n\n${shops} 家门店 × 每店 ${pilot.packsPerShop} 袋 = ${quantity} 袋\n${quantity} 袋 × 每袋 ${yuan(pilot.unitFen)} = ${total}（人民币，冰袋参考金额）\n\n请确认试点时间、配送费用和最终报价。`)
  $('#enquiry').href=enquiryUrl(title,message)
  $('#factory-enquiry').href=enquiryUrl(choose('Ocean-Gel packaging sample enquiry','Ocean-Gel 制袋厂联合打样咨询'),choose(
-  'We’d like to discuss testing sodium alginate samples on a packaging line. What are the proposed scope, timing and costs? Please keep private details and production settings out of this public thread.',
-  '我们希望了解海藻酸钠原料样品和制袋厂联合打样计划。请介绍合作范围、时间和费用。此留言公开，请勿填写私人信息、配方或产线参数。'))
+  'We’d like to discuss testing sodium alginate samples on a packaging line. What are the proposed scope, timing and costs?',
+  '我们希望了解海藻酸钠原料样品和制袋厂联合打样计划。请介绍合作范围、时间和费用。'))
 }
 function sketch(data){
  const stroke='#16766e'
@@ -353,7 +351,8 @@ function drawTest(){
  <div class="rail" aria-hidden="true"><i style="width:${100*val/data.max}%"></i></div>
  ${data.raw?`<span>${choose('Samples','样品用时')} &nbsp; ${data.raw[i]} min</span>`:''}</div>`).join('')}
  </div><div class="finding"><strong>${data.stat}<em>${tr(data.unit)}</em></strong><h3>${tr(data.headline)}</h3><p>${tr(data.copy)}</p><p class="data-caveat">${tr(data.limit)}</p></div>`
- $('#protocol').innerHTML=`<summary>${tr(data.method)}${icon('plus')}</summary>${data.details.map(para=>`<p>${tr(para)}</p>`).join('')}`
+ $('#protocol')?.remove()
+ if(data.method)$('#results').insertAdjacentHTML('afterend',`<details id="protocol"><summary>${tr(data.method)}${icon('plus')}</summary>${data.details.map(para=>`<p>${tr(para)}</p>`).join('')}</details>`)
 }
 function showDialog(which){
  const t=choose
